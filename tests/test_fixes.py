@@ -25,10 +25,10 @@ from fakes import (
     supervisor_data,
 )
 
-from security_check import fixes
-from security_check.fixes.catalog import REGISTRY
-from security_check.i18n import Texts
-from security_check.web.app import APP, create_app
+from smart_inspector import fixes
+from smart_inspector.fixes.catalog import REGISTRY
+from smart_inspector.i18n import Texts
+from smart_inspector.web.app import APP, create_app
 
 NETWORK = {"subnet": "192.168.1.0/24", "address": "192.168.1.10", "gateway": "192.168.1.1", "prefix": 24}
 

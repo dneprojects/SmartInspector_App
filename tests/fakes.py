@@ -64,7 +64,7 @@ def supervisor_data() -> dict[str, Any]:
         _addon("local_hub", "Smart Hub", host_network=True, ingress=True, ingress_port=8099, rating=5,
                update_available=True, version_latest="1.1.0"),
         _addon("abc_tool", "Bastel-Tool", rating=2, protected=False, full_access=True, state="started"),
-        _addon("local_security_check", "Habitron Security Check", host_network=True, ingress=True,
+        _addon("local_smart_inspector", "Smart Inspector", host_network=True, ingress=True,
                ingress_port=62001, hassio_role="manager", rating=5),
     ]
     return {
@@ -82,7 +82,7 @@ def supervisor_data() -> dict[str, Any]:
             {"interface": "end0", "type": "ethernet", "primary": True, "connected": True,
              "ipv4": {"address": ["192.168.1.10/24"], "gateway": "192.168.1.1"}},
         ]},
-        "/addons/self/info": {"slug": "local_security_check", "ingress_port": 62001},
+        "/addons/self/info": {"slug": "local_smart_inspector", "ingress_port": 62001},
         "addon_info": {a["slug"]: a for a in addons},
     }
 

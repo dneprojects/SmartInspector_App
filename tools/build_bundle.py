@@ -1,9 +1,9 @@
 """Build and sign the rule bundle of a release, or check an existing one.
 
-    python tools/build_bundle.py --private-key D:\\keys\\security_check_rules.pem
+    python tools/build_bundle.py --private-key D:\\keys\\smart_inspector_rules.pem
     python tools/build_bundle.py --verify release/rules-bundle.tar.gz --same-as-repo
 
-The bundle version is the "version" in security_check/security_check/rules_data/rules.json (JJJJ.MM.N). Raise it before building.
+The bundle version is the "version" in smart_inspector/smart_inspector/rules_data/rules.json (JJJJ.MM.N). Raise it before building.
 The private key never goes to GitHub: the archive is signed here, committed, and the release workflow only checks and publishes it.
 """
 
@@ -20,13 +20,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "security_check"
+APP = ROOT / "smart_inspector"
 sys.path.insert(0, str(APP))
 
-from security_check import bundle  # noqa: E402
-from security_check.const import VERSION  # noqa: E402
+from smart_inspector import bundle  # noqa: E402
+from smart_inspector.const import VERSION  # noqa: E402
 
-SOURCE = APP / "security_check" / "rules_data"
+SOURCE = APP / "smart_inspector" / "rules_data"
 
 
 def build(private_key_pem: bytes, *, min_app: str = VERSION, created: datetime | None = None) -> bytes:
@@ -102,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
         except bundle.BundleError as err:
             print(f"The archive does not verify against the public key in the repository: {err}", file=sys.stderr)
             return 1
-        print("Verified against security_check/keys/rules_pub.pem")
+        print("Verified against smart_inspector/keys/rules_pub.pem")
     return 0
 
 

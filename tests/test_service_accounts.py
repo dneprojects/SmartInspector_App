@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from conftest import HUMANS, SECRETS, _user, edit_store, write_store
 
-from security_check import fixes
-from security_check.i18n import Texts
+from smart_inspector import fixes
+from smart_inspector.i18n import Texts
 
 VENDOR, INSTALLER = "bbbb0001", "bbbb0002"
 

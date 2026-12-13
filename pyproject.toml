@@ -3,25 +3,25 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "security_check"
-description = "Habitron security check for Home Assistant"
+name = "smart_inspector"
+description = "Smart Inspector for Home Assistant"
 requires-python = ">=3.12"
 dependencies = ["PyYAML>=6.0", "Jinja2>=3.1", "aiohttp>=3.10", "cryptography>=44"]
 dynamic = ["version"]
 
 [tool.setuptools]
-package-dir = {"" = "security_check"}
+package-dir = {"" = "smart_inspector"}
 
 [tool.setuptools.dynamic]
-version = {attr = "security_check.const.VERSION"}
+version = {attr = "smart_inspector.const.VERSION"}
 
 [tool.setuptools.packages.find]
-where = ["security_check"]
-include = ["security_check*"]
+where = ["smart_inspector"]
+include = ["smart_inspector*"]
 
 [tool.setuptools.package-data]
-security_check = ["locale/*.json", "rules_data/*.json", "keys/*.pem", "model/schema/*.json", "report/templates/*", "report/static/*", "web/templates/*", "web/static/*"]
+smart_inspector = ["locale/*.json", "rules_data/*.json", "keys/*.pem", "model/schema/*.json", "report/templates/*", "report/static/*", "web/templates/*", "web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["security_check"]
+pythonpath = ["smart_inspector"]

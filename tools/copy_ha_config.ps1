@@ -1,5 +1,5 @@
 <#
-Copies the files the security check reads from a Home Assistant config share
+Copies the files Smart Inspector reads from a Home Assistant config share
 to a local folder (the MS Store Python cannot read UNC paths).
 Read-only on the source. The copy contains .storage/auth (token data):
 keep it out of repositories and delete it after testing.

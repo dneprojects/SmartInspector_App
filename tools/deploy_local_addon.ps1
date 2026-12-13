@@ -7,19 +7,19 @@
   Settings > Apps > store > menu > Check for updates; the app then shows up among the local apps.
 
 .EXAMPLE
-  tools\deploy_local_addon.ps1 -Target \\homeassistant.local\addons\security_check
+  tools\deploy_local_addon.ps1 -Target \\homeassistant.local\addons\smart_inspector
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Target
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Join-Path (Split-Path -Parent $PSScriptRoot) 'security_check'
+$root = Join-Path (Split-Path -Parent $PSScriptRoot) 'smart_inspector'
 $parent = Split-Path -Parent $Target
 if (-not (Test-Path $parent)) { throw "Share not reachable: $parent" }
 
 $files = 'config.yaml', 'Dockerfile', 'run.sh', 'requirements.txt', 'DOCS.md', 'CHANGELOG.md', 'logo.png', 'icon.png'
-$folders = 'security_check', 'translations'
+$folders = 'smart_inspector', 'translations'
 
 New-Item -ItemType Directory -Force -Path $Target | Out-Null
 foreach ($name in $files) {

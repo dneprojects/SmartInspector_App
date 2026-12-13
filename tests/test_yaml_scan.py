@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from security_check.collectors.yaml_config import collect_yaml, discover_files, scan_file
+from smart_inspector.collectors.yaml_config import collect_yaml, discover_files, scan_file
 
 HEX32 = "0123456789abcdef0123456789abcdef"
 JWT = "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJmYWtlIn0.c2lnbmF0dXJl"

@@ -8,8 +8,8 @@ import json
 import pytest
 from fakes import CALLS, ROUTER_PASSWORD, ROUTER_SID, ROUTER_USER, router_app, serve
 
-from security_check.collectors import router
-from security_check.collectors.router import RouterError
+from smart_inspector.collectors import router
+from smart_inspector.collectors.router import RouterError
 
 
 NAMED = [{"ip": "192.168.1.10", "name": "homeassistant"}, {"ip": "192.168.1.20", "name": "nas-keller"}, {"ip": "127.0.0.2", "name": "kamera-flur"}]

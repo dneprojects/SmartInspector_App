@@ -11,16 +11,16 @@ import jsonschema
 import pytest
 from conftest import NOW, SECRETS
 
-from security_check.cli import main
-from security_check.collectors import collect, normalize_answers
-from security_check.i18n import Texts
-from security_check.redact import MASK, RedactFilter, mask_agent_id, redact, redact_text
-from security_check.report.render import build_report, render_html
-from security_check.rules import load_rules, run
+from smart_inspector.cli import main
+from smart_inspector.collectors import collect, normalize_answers
+from smart_inspector.i18n import Texts
+from smart_inspector.redact import MASK, RedactFilter, mask_agent_id, redact, redact_text
+from smart_inspector.report.render import build_report, render_html
+from smart_inspector.rules import load_rules, run
 
 
 def _schema(name: str) -> dict:
-    ref = resources.files("security_check") / "model" / "schema" / name
+    ref = resources.files("smart_inspector") / "model" / "schema" / name
     return json.loads(ref.read_text(encoding="utf-8"))
 
 
@@ -79,9 +79,9 @@ def test_agent_id_mask():
 
 
 def test_log_filter(caplog):
-    logger = logging.getLogger("sc-test")
+    logger = logging.getLogger("si-test")
     logger.addFilter(RedactFilter())
-    with caplog.at_level(logging.INFO, logger="sc-test"):
+    with caplog.at_level(logging.INFO, logger="si-test"):
         logger.info("login with password=%s", "hunter22")
     assert "hunter22" not in caplog.text
 
@@ -138,7 +138,7 @@ def test_inventory_tables_are_marked_for_sorting(config):
     facts["lan"] = {"hosts": [{"ip": "192.168.1.3", "name": "x", "known": True, "ports": [{"port": 80}], "domains": []}]}
     texts = Texts("de")
     html = render_html(build_report(facts, run(facts, rules, texts, NOW), rules), facts, texts)
-    for name in ("sc-accounts", "sc-makers", "sc-apps", "sc-lan"):
+    for name in ("si-accounts", "si-makers", "si-apps", "si-lan"):
         assert html.count(f'<table class="hb-table hb-roomy" data-hb-sort="{name}">') == 1, name
     assert html.count("data-hb-sort=") == 4
     # keys where the text does not do: the role by rank, no rating last, the rest line stays below
@@ -159,7 +159,7 @@ def test_sections_and_findings_fold(config):
     assert html.count('<details class="hb-card"') == 8 and "<h2>" not in html
     assert html.count('<details class="hb-card" data-help="punktzahl" open>') == html.count(" open>") == 1 and "afterprint" in html
     # built from the shared components, their rules travel with the file
-    assert '<body class="hb sc-report" data-help="bericht">' in html and "Habitron UI" in html and ".hb-sev-critical" in html
+    assert '<body class="hb si-report" data-help="bericht">' in html and "Habitron UI" in html and ".hb-sev-critical" in html
     assert 'class="badge' not in html and 'class="card' not in html and "<table>" not in html
     cards = sum(f["status"] == "finding" for f in report["findings"])
     assert html.count('<details class="hb-subcard finding"') == cards > 0
@@ -203,7 +203,7 @@ def test_sections_and_findings_fold(config):
 
 def test_titles_name_the_topic_only():
     # counts and names belong into the card; only the gap table brings its own title
-    findings = json.loads(resources.files("security_check").joinpath("locale/de.json").read_text(encoding="utf-8"))["findings"]
+    findings = json.loads(resources.files("smart_inspector").joinpath("locale/de.json").read_text(encoding="utf-8"))["findings"]
     with_values = {(c, k) for c, variants in findings.items() for k, v in variants.items() if isinstance(v, dict) and "{" in v["title"]}
     assert with_values == {("LAN-04", "affected"), ("LAN-04", "possible")}
 
@@ -267,7 +267,7 @@ def test_counting_sentences_follow_the_number():
         elif isinstance(node, str):
             yield node
 
-    table = json.loads((resources.files("security_check") / "locale" / "de.json").read_text(encoding="utf-8"))
+    table = json.loads((resources.files("smart_inspector") / "locale" / "de.json").read_text(encoding="utf-8"))
     for text in strings(table):
         for part in re.findall(r"\{[^{}]*\|[^{}]*\}", re.sub(r"\{\w+\}", "", text)):
             assert re.fullmatch(r"\{\w+\|[^|{}]*\|[^|{}]*\}", part), text

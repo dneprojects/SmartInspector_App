@@ -9,14 +9,14 @@ import yaml
 from conftest import NOW
 from test_scan_web import _keys, _network_facts
 
-from security_check.collectors import router
-from security_check.const import VERSION
-from security_check.i18n import Texts
-from security_check.rules import run
-from security_check.scan import add_tr064, evaluate
+from smart_inspector.collectors import router
+from smart_inspector.const import VERSION
+from smart_inspector.i18n import Texts
+from smart_inspector.rules import run
+from smart_inspector.scan import add_tr064, evaluate
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "security_check"
+APP = ROOT / "smart_inspector"
 
 
 def test_addon_config_matches_the_code():
@@ -26,14 +26,14 @@ def test_addon_config_matches_the_code():
     assert cfg["host_network"] is True and cfg["hassio_role"] == "manager"
     assert "ports" not in cfg and "full_access" not in cfg and "privileged" not in cfg
     maps = {m["type"]: m["read_only"] for m in cfg["map"]}
-    assert maps == {"homeassistant_config": True, "addon_config": False}
+    assert maps == {"homeassistant_config": True, "addon_config": False, "all_addon_configs": True}  # the last one only until the former data is taken over
     assert set(cfg["options"]) == set(cfg["schema"]) == {"report_language", "rules_update", "online_checks"}
     assert cfg["options"]["rules_update"] is False and cfg["options"]["online_checks"] is False  # nothing leaves the house by default
     pinned = (APP / "requirements.txt").read_text(encoding="utf-8").split()
     assert all("==" in line for line in pinned) and any(line.startswith("aiohttp==") for line in pinned)
     run_script = (APP / "run.sh").read_bytes()
     assert run_script.startswith(b"#!/usr/bin/with-contenv sh\n") and b"\r" not in run_script
-    assert "COPY security_check /app/security_check" in (APP / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY smart_inspector /app/smart_inspector" in (APP / "Dockerfile").read_text(encoding="utf-8")
     repo = yaml.safe_load((ROOT / "repository.yaml").read_text(encoding="utf-8"))
     assert repo["name"] and repo["url"] == cfg["url"]
 
@@ -98,7 +98,7 @@ def test_server_start_inside_the_addon(config, tmp_path, monkeypatch):
     import aiohttp
     from fakes import TOKEN, serve, supervisor_app, supervisor_data
 
-    from security_check.web import app as web_app
+    from smart_inspector.web import app as web_app
 
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

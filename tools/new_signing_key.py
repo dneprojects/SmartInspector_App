@@ -1,10 +1,10 @@
 """Create the Ed25519 key pair that signs rule bundles. Run once.
 
 The private key is written to the path you give. It must stay outside the repository and offline.
-The public key goes into security_check/security_check/keys/rules_pub.pem and is built into the app.
+The public key goes into smart_inspector/smart_inspector/keys/rules_pub.pem and is built into the app.
 A new key pair needs a new app version: installed apps only trust the key they were built with.
 
-    python tools/new_signing_key.py --private-key D:\\keys\\security_check_rules.pem
+    python tools/new_signing_key.py --private-key D:\\keys\\smart_inspector_rules.pem
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ROOT = Path(__file__).resolve().parent.parent
-PUBLIC = ROOT / "security_check" / "security_check" / "keys" / "rules_pub.pem"
+PUBLIC = ROOT / "smart_inspector" / "smart_inspector" / "keys" / "rules_pub.pem"
 
 
 def main(argv: list[str] | None = None) -> int:

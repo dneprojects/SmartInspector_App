@@ -1,5 +1,5 @@
 {"base": "http://localhost:8751/preview/sc/",
- "out": "../security_check/security_check/web/static",
+ "out": "../smart_inspector/smart_inspector/web/static",
  "shots": [
   {"name": "doc-uebersicht", "url": "uebersicht.html"},
   {"name": "doc-uebersicht-telefon", "url": "uebersicht.html", "phone": true},

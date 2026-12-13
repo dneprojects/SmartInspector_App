@@ -9,9 +9,9 @@ from typing import Any, Callable
 
 import pytest
 
-from security_check.collectors import collect
-from security_check.i18n import Texts
-from security_check.rules import load_rules, run
+from smart_inspector.collectors import collect
+from smart_inspector.i18n import Texts
+from smart_inspector.rules import load_rules, run
 
 NOW = datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)
 

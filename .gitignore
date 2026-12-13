@@ -32,7 +32,7 @@ facts-*.json
 .env
 secrets.yaml
 *.pem
-!security_check/security_check/keys/rules_pub.pem
+!smart_inspector/smart_inspector/keys/rules_pub.pem
 *.key
 
 # Local tooling

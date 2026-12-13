@@ -6,9 +6,9 @@ from pathlib import Path
 
 from aiohttp.test_utils import TestClient, TestServer
 
-from security_check.web.app import create_app
+from smart_inspector.web.app import create_app
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "security_check" / "security_check" / "web" / "templates"
+TEMPLATES = Path(__file__).resolve().parent.parent / "smart_inspector" / "smart_inspector" / "web" / "templates"
 SHARED = (TEMPLATES / "habitron-ui.js").read_text(encoding="utf-8")
 
 

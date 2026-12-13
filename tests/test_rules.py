@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from conftest import HUMANS, NOW, SECRETS, edit_store, write_store
 
-from security_check.scoring import summarize
+from smart_inspector.scoring import summarize
 
 
 def test_weak_instance_reproduces_manual_findings(config, scan, rules):
@@ -34,7 +34,7 @@ def test_weak_instance_reproduces_manual_findings(config, scan, rules):
 
 
 def test_each_side_has_its_own_score_and_light(rules):
-    from security_check.model.finding import Finding
+    from smart_inspector.model.finding import Finding
 
     def item(check_id, severity, side, status="finding"):
         return Finding(check_id=check_id, status=status, severity=severity, side=side, weight=rules["weights"][severity])
@@ -56,7 +56,7 @@ def test_each_side_has_its_own_score_and_light(rules):
 
 
 def test_catalog_assigns_every_check_to_a_side_or_to_none(config, scan):
-    from security_check.rules import load_rules
+    from smart_inspector.rules import load_rules
 
     sides = {c["id"]: c.get("side") for c in load_rules()["checks"]}
     assert {i for i, s in sides.items() if s == "outside"} == {
@@ -71,8 +71,8 @@ def test_catalog_assigns_every_check_to_a_side_or_to_none(config, scan):
 
 
 def test_score_uses_a_budget_per_severity(rules):
-    from security_check.model.finding import Finding
-    from security_check.scoring import deduction
+    from smart_inspector.model.finding import Finding
+    from smart_inspector.scoring import deduction
 
     budgets = rules["score_budgets"]
     assert budgets == {"critical": 50, "high": 30, "medium": 15, "low": 5}
@@ -115,7 +115,7 @@ def test_score_uses_a_budget_per_severity(rules):
 
 
 def test_total_is_outside_times_the_relieved_rest(rules):
-    from security_check.model.finding import Finding
+    from smart_inspector.model.finding import Finding
 
     def item(severity, side, status="finding", check_id="X"):
         return Finding(check_id=check_id, status=status, severity=severity, side=side, weight=rules["weights"][severity])
@@ -454,8 +454,8 @@ def test_missing_backup_store(config, scan):
 
 
 def test_findings_name_the_device_next_to_its_address():
-    from security_check.rules import Ctx, device_names
-    from security_check.scan import add_tr064
+    from smart_inspector.rules import Ctx, device_names
+    from smart_inspector.scan import add_tr064
 
     facts = {"lan": {"hosts": [{"ip": "10.0.0.5", "name": "drucker"}, {"ip": "10.0.0.6", "name": None}, {"ip": "10.0.0.7", "name": "x"}]},
              "router": None, "sources": [], "not_available": [], "anonymized": False}

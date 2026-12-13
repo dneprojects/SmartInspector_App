@@ -6,12 +6,12 @@ from pathlib import Path
 
 from aiohttp.test_utils import TestClient, TestServer
 
-from security_check.web import docs
-from security_check.web.app import create_app
+from smart_inspector.web import docs
+from smart_inspector.web.app import create_app
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "security_check"
-TEMPLATES = APP / "security_check" / "web" / "templates"
+APP = ROOT / "smart_inspector"
+TEMPLATES = APP / "smart_inspector" / "web" / "templates"
 DOCS = APP / "DOCS.md"
 
 
@@ -99,8 +99,8 @@ def test_every_picture_and_link_of_the_documentation_is_there():
 
 def test_help_page_is_built_from_the_documentation_of_the_app(config, tmp_path):
     # one source: the file Home Assistant shows; the image build copies it into the package
-    assert docs.path() == DOCS and not (APP / "security_check" / "DOCS.md").exists()
-    assert "COPY DOCS.md /app/security_check/DOCS.md" in (APP / "Dockerfile").read_text(encoding="utf-8")
+    assert docs.path() == DOCS and not (APP / "smart_inspector" / "DOCS.md").exists()
+    assert "COPY DOCS.md /app/smart_inspector/DOCS.md" in (APP / "Dockerfile").read_text(encoding="utf-8")
     assert "!DOCS.md" in (APP / ".dockerignore").read_text(encoding="utf-8").split()
     source = DOCS.read_text(encoding="utf-8")
     sections = docs.render(source)
@@ -244,7 +244,7 @@ def test_overview_is_built_from_the_shared_components():
     assert "fill.style.setProperty('--hb-value', s.percent + '%');" in text
     # score shield and chips stay the page's own content inside the card
     assert '<section class="hb-card result" data-help="punktzahl">' in text and '<div class="hero" data-help="gesamtwert">' in text
-    assert "total_" not in text and "total_" not in (APP / "security_check" / "report" / "templates" / "report.html.j2").read_text(encoding="utf-8")
+    assert "total_" not in text and "total_" not in (APP / "smart_inspector" / "report" / "templates" / "report.html.j2").read_text(encoding="utf-8")
     assert '<details class="hb-card" data-help="umfang">' in text and '<dl class="hb-kv">' in text
     assert text.count("hb-primary") == 1
 
@@ -262,7 +262,7 @@ def test_report_page_is_built_from_the_shared_components():
     assert text.count("hb-primary") == 2  # either the query or the way to the settings
     # help topics inside the embedded report; the frame names the topic for everything else in it
     assert '<iframe class="report" id="report" data-help="bericht" src=' in text
-    report = (APP / "security_check" / "report" / "templates" / "report.html.j2").read_text(encoding="utf-8")
+    report = (APP / "smart_inspector" / "report" / "templates" / "report.html.j2").read_text(encoding="utf-8")
     assert re.findall(r'data-help="([^"]*)"', report) == ["bericht", "beheben", "punktzahl", "gesamtwert", "schweregrade", "schweregrade"]
     assert '<div class="verdict" data-help="gesamtwert">' in report
     # one line above the content; versions and scope stand with the method; ids use the shared cell

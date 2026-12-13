@@ -1,4 +1,4 @@
 # https://developers.home-assistant.io/docs/apps/repository
-name: Habitron Security Check
-url: https://github.com/dneprojects/SecurityCheck_App
+name: Smart Inspector
+url: https://github.com/dneprojects/SmartInspector_App
 maintainer: dneprojects

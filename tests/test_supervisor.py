@@ -11,10 +11,10 @@ import jsonschema
 from conftest import NOW
 from fakes import ADDON_SECRETS, TOKEN, serve, supervisor_app, supervisor_data
 
-from security_check.collectors import collect
-from security_check.collectors.supervisor import SupervisorClient, collect_supervisor, own_ingress_port, summarize_options
-from security_check.i18n import Texts
-from security_check.rules import run
+from smart_inspector.collectors import collect
+from smart_inspector.collectors.supervisor import SupervisorClient, collect_supervisor, own_ingress_port, summarize_options
+from smart_inspector.i18n import Texts
+from smart_inspector.rules import run
 
 
 def _collect(rules, data=None, token=TOKEN):
@@ -65,7 +65,7 @@ def test_collects_derived_values_only(rules):
         {"container": 1883, "proto": "tcp", "host": 1883}, {"container": 8883, "proto": "tcp", "host": None},
     ]
     assert by_slug["local_hub"]["options_summary"] is None
-    assert by_slug["local_security_check"]["is_self"] is True
+    assert by_slug["local_smart_inspector"]["is_self"] is True
     assert sup["mounts"] == [
         {"name": "mount_1", "type": "cifs", "usage": "backup", "read_only": False, "state": "active", "smb_version": "1.0", "is_default_backup": True}
     ]
@@ -91,7 +91,7 @@ def test_wrong_token_yields_nothing(rules):
 def test_addon_rules_on_weak_installation(config, rules):
     sup, _ = _collect(rules)
     facts = _facts(config, rules, sup)
-    schema = json.loads((resources.files("security_check") / "model" / "schema" / "facts.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads((resources.files("smart_inspector") / "model" / "schema" / "facts.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(facts, schema)
     findings = run(facts, rules, Texts("de"), NOW)
     assert _keys(findings, "ADD-01") == {"password": "medium", "forwarding": "low"}

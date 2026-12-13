@@ -13,12 +13,12 @@ from aiohttp.test_utils import TestClient, TestServer
 from conftest import NOW, _user, edit_store
 from test_scan_web import Stage, _client_app, _wait_done
 
-from security_check import watch
-from security_check.collectors import collect
-from security_check.i18n import Texts
-from security_check.notify import EVENT_TYPE, NOTIFICATION_ID, CoreNotifier, NotifyError
-from security_check.web import watcher
-from security_check.web.app import APP
+from smart_inspector import watch
+from smart_inspector.collectors import collect
+from smart_inspector.i18n import Texts
+from smart_inspector.notify import EVENT_TYPE, NOTIFICATION_ID, CoreNotifier, NotifyError
+from smart_inspector.web import watcher
+from smart_inspector.web.app import APP
 
 SALT = "salt"
 NET = {"address": "192.168.1.10", "subnet": "192.168.1.0/24", "gateway": "192.168.1.1"}
@@ -30,7 +30,7 @@ def _facts(config, rules):
     facts["network"] = dict(NET)
     facts["addons"] = [
         {"slug": "a_ssh", "name": "Terminal", "host_network": False, "full_access": False, "docker_api": False, "privileged": [], "protected": True},
-        {"slug": "self", "name": "Security Check", "is_self": True, "host_network": True, "privileged": [], "protected": True},
+        {"slug": "self", "name": "Smart Inspector", "is_self": True, "host_network": True, "privileged": [], "protected": True},
     ]
     facts["host_ports"] = {"open": [{"port": 8123, "label": "core"}, {"port": 22, "label": "ssh"}]}
     facts["lan"] = {"hosts": [{"ip": "192.168.1.20", "name": "kamera", "ports": [{"port": 80}, {"port": 554}]}]}
@@ -303,8 +303,8 @@ def test_runs_in_the_app_and_tells_home_assistant(config, tmp_path, rules):
             assert [(e["kind"], e["level"], e["ack"]) for e in first] == [("admin_new", "high", False)]
             assert sc["watch"].load()["last_round"] == now.isoformat(timespec="seconds")  # a quick run, no round
             assert FakeCore.calls[0] == ("event", {"kind": "admin_new", "level": "high", "text": "Neuer Administrator: Fremd", "time": first[0]["time"]})
-            assert FakeCore.calls[1][:2] == ("notification", "Security Check: Wächter")
-            assert FakeCore.calls[1][2] == "- Neuer Administrator: Fremd\n\nAlle Meldungen: App Security Check, Seite Wächter."
+            assert FakeCore.calls[1][:2] == ("notification", "Smart Inspector: Wächter")
+            assert FakeCore.calls[1][2] == "- Neuer Administrator: Fremd\n\nAlle Meldungen: App Smart Inspector, Seite Wächter."
 
             second = await watcher.tick(sc, now + timedelta(minutes=40))
             assert [(e["kind"], e["level"]) for e in second] == [("device_new", "info")]
@@ -320,7 +320,7 @@ def test_runs_in_the_app_and_tells_home_assistant(config, tmp_path, rules):
 
             sc["watch"].acknowledge({first[0]["id"]})
             await watcher.refresh_notification(sc)
-            assert FakeCore.calls[-1] == ("notification", "Security Check: Wächter", "- Neuer Administrator: Zwei\n\nAlle Meldungen: App Security Check, Seite Wächter.")
+            assert FakeCore.calls[-1] == ("notification", "Smart Inspector: Wächter", "- Neuer Administrator: Zwei\n\nAlle Meldungen: App Smart Inspector, Seite Wächter.")
             sc["watch"].acknowledge(None)
             await watcher.refresh_notification(sc)
             assert FakeCore.calls[-1] == ("dismiss",)

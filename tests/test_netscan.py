@@ -8,8 +8,8 @@ import copy
 import pytest
 from fakes import MQTT_ACCEPT, MQTT_REFUSE, RawServer, page_app, serve
 
-from security_check.collectors import netscan
-from security_check.collectors.netscan import ScanScopeError, classify_http, plan_hosts
+from smart_inspector.collectors import netscan
+from smart_inspector.collectors.netscan import ScanScopeError, classify_http, plan_hosts
 
 HOST = "127.0.0.1"
 

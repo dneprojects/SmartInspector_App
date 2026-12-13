@@ -13,12 +13,12 @@ from conftest import NOW, SECRETS, edit_store, write_store
 from fakes import serve
 from test_scan_web import _keys, _network_facts, _schema
 
-from security_check.collectors import collect
-from security_check.collectors.online import github_repo, lookup_components
-from security_check.i18n import Texts
-from security_check.rules import load_rules, run
-from security_check.scan import add_tr064
-from security_check.tables import default_password_hint, device_matches, judge_device, older, parse_device_version
+from smart_inspector.collectors import collect
+from smart_inspector.collectors.online import github_repo, lookup_components
+from smart_inspector.i18n import Texts
+from smart_inspector.rules import load_rules, run
+from smart_inspector.scan import add_tr064
+from smart_inspector.tables import default_password_hint, device_matches, judge_device, older, parse_device_version
 
 TABLES = {
     "cve": {
@@ -129,7 +129,7 @@ def test_fix_depends_on_hardware_revision():
 
 def test_shipped_tables_match_typical_devices(rules):
     """The patterns of the shipped tables against names as Home Assistant reports them."""
-    from security_check import bundle
+    from smart_inspector import bundle
 
     tables = bundle.load_image()["tables"]
 
@@ -267,7 +267,7 @@ def test_parts_of_a_device_do_not_keep_an_old_firmware(config):
 
 
 def test_prerelease_ahead_of_the_latest_release_is_not_outdated():
-    from security_check.rules.inventory import _update_open
+    from smart_inspector.rules.inventory import _update_open
 
     assert _update_open("2025.1.1", "2025.7.1") and _update_open("v1.9", "1.10.0")
     assert not _update_open("3.0.0-alpha.1", "v2.36.0") and not _update_open("v0.45.0", "0.45.0")

@@ -19,8 +19,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fakes import serve
 
-from security_check import bundle, updater
-from security_check.bundle import BundleError
+from smart_inspector import bundle, updater
+from smart_inspector.bundle import BundleError
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,7 +44,7 @@ def keys() -> tuple[bytes, bytes]:
 
 
 def _docs(version: str = "2099.1.1") -> dict[str, dict | list]:
-    docs = {name: json.loads((ROOT / "security_check" / "security_check" / "rules_data" / name).read_text(encoding="utf-8")) for name in bundle.FILES}
+    docs = {name: json.loads((ROOT / "smart_inspector" / "smart_inspector" / "rules_data" / name).read_text(encoding="utf-8")) for name in bundle.FILES}
     docs["rules.json"]["version"] = version
     return docs
 
@@ -86,7 +86,7 @@ def _verify(archive: bytes, public: bytes, **kwargs):
 
 def test_shipped_tables_are_valid():
     image = bundle.load_image()
-    docs = {name: json.loads((ROOT / "security_check" / "security_check" / "rules_data" / name).read_text(encoding="utf-8")) for name in bundle.FILES}
+    docs = {name: json.loads((ROOT / "smart_inspector" / "smart_inspector" / "rules_data" / name).read_text(encoding="utf-8")) for name in bundle.FILES}
     bundle.validate(docs, image)
     assert image["bundle"] == {"version": image["version"], "source": "image", "created": image["created"]}
     assert set(image["tables"]) == {"cve", "vendors", "defaults"}
@@ -307,7 +307,7 @@ def test_ui_fetches_rules_before_a_scan_when_the_option_is_on(config, keys, tmp_
     from aiohttp.test_utils import TestClient, TestServer
     from test_scan_web import _client_app, _csrf, _wait_done
 
-    from security_check.web.app import APP
+    from smart_inspector.web.app import APP
 
     private, public = keys
     monkeypatch.setattr(bundle, "public_key", lambda: public)

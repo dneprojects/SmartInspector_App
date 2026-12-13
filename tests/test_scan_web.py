@@ -26,20 +26,20 @@ from fakes import (
     supervisor_data,
 )
 
-from security_check.collectors import collect
-from security_check.collectors.supervisor import SupervisorClient
-from security_check.i18n import Texts
-from security_check.rules import entry_tokens, run
-from security_check.scan import ScanOptions, add_tr064, evaluate, run_scan
-from security_check.scoring import deduction
-from security_check.web.app import APP, Store, create_app
+from smart_inspector.collectors import collect
+from smart_inspector.collectors.supervisor import SupervisorClient
+from smart_inspector.i18n import Texts
+from smart_inspector.rules import entry_tokens, run
+from smart_inspector.scan import ScanOptions, add_tr064, evaluate, run_scan
+from smart_inspector.scoring import deduction
+from smart_inspector.web.app import APP, Store, create_app
 
 NEIGHBOUR = "127.0.0.2"
 LOOPBACK = {"interface": "lo", "type": "loopback", "address": "127.0.0.1", "prefix": 30, "subnet": "127.0.0.0/30", "gateway": None}
 
 
 def _schema(name: str) -> dict:
-    return json.loads((resources.files("security_check") / "model" / "schema" / name).read_text(encoding="utf-8"))
+    return json.loads((resources.files("smart_inspector") / "model" / "schema" / name).read_text(encoding="utf-8"))
 
 
 def _keys(findings, check_id):
@@ -347,9 +347,9 @@ def test_ui_offline_run(config, tmp_path):
             assert f'href="../view/{report_id}" class="active"' in view_html  # the newest report is the menu entry "Bericht"
             assert "Router mit Zugangsdaten" not in view_html  # no router known offline
             report = await (await client.get(f"/report/{report_id}")).text()
-            assert "Security Check" in report and "Nicht geprüft" in report and ".sc-report .hb-pagehead { display: none; }" not in report
+            assert "Smart Inspector" in report and "Nicht geprüft" in report and ".si-report .hb-pagehead { display: none; }" not in report
             embedded = await (await client.get(f"/report/{report_id}?embed=1")).text()
-            assert ".sc-report .hb-pagehead { display: none; }" in embedded and embedded.count("</head>") == 1
+            assert ".si-report .hb-pagehead { display: none; }" in embedded and embedded.count("</head>") == 1
             # sortable inventory tables: the script only inside the app
             assert "HabitronUI" in embedded and "HabitronUI" not in report
             assert embedded.split("</script>")[-1].split() == ["</body>", "</html>"]
@@ -518,7 +518,7 @@ def test_router_login_can_be_tested_in_the_settings(config, rules, tmp_path):
 
 
 def test_router_login_is_stored_encrypted(tmp_path):
-    from security_check.web.vault import RouterLogin
+    from smart_inspector.web.vault import RouterLogin
 
     vault = RouterLogin(tmp_path / "private")
     assert vault.load() is None and vault.user() is None
@@ -536,8 +536,8 @@ def test_router_login_is_stored_encrypted(tmp_path):
 
 
 def test_every_router_failure_names_its_reason():
-    from security_check.i18n import Texts
-    from security_check.web.app import _router_message
+    from smart_inspector.i18n import Texts
+    from smart_inspector.web.app import _router_message
 
     texts = Texts("de")
     for reason in ("auth_failed", "unreachable", "no_description", "no_wan_service", "busy", "bad_xml", "bad_response",
@@ -569,7 +569,7 @@ def test_reports_are_stored_as_data_and_drawn_on_every_view(config, tmp_path, mo
                 del item["side"]
             (reports / f"{report_id}.json").write_text(json.dumps(doc), encoding="utf-8")
             old = await (await client.get(f"/report/{report_id}?embed=1")).text()
-            assert '<details class="hb-card" data-help="punktzahl" open>' in old and '<div class="side-h">' not in old and ".sc-report .hb-pagehead { display: none; }" in old
+            assert '<details class="hb-card" data-help="punktzahl" open>' in old and '<div class="side-h">' not in old and ".si-report .hb-pagehead { display: none; }" in old
             assert old.count("Punkten des Prüfkatalogs") == 1 and "Backups und Allgemeines" not in old
 
             # one that cannot be drawn at all still answers, with a note
@@ -590,7 +590,7 @@ def test_reports_are_stored_as_data_and_drawn_on_every_view(config, tmp_path, mo
 
 def test_addresses_are_checked_against_home_assistant(tmp_path):
     from conftest import write_store
-    from security_check.collectors.storage import Storage, ha_hosts
+    from smart_inspector.collectors.storage import Storage, ha_hosts
 
     (tmp_path / ".storage").mkdir()
     write_store(tmp_path, "core.config_entries", {"entries": [
@@ -658,7 +658,7 @@ def test_findings_carry_the_pages_of_their_devices(config, rules):
 
 
 def test_guides_name_the_router_and_the_devices(config, rules):
-    from security_check import fixes
+    from smart_inspector import fixes
 
     texts = Texts("de")
     facts = _network_facts(config, rules)
@@ -686,7 +686,7 @@ def test_guides_name_the_router_and_the_devices(config, rules):
 
 
 def test_every_guide_fits_the_catalog(rules):
-    from security_check import fixes
+    from smart_inspector import fixes
 
     texts = Texts("de")
     nodes = texts.get("fixes")

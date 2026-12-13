@@ -1,0 +1,54 @@
+/* Own content on top of habitron-ui.css: score shield, severity chips, the two sides, the report as a document. */
+.verdict { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.verdict .label { font-size: 20px; font-weight: 600; }
+.verdict .sub { color: var(--hb-muted); }
+.shield { width: 104px; height: auto; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .2)); }
+.shield .body { stroke-width: 7; stroke-linejoin: round; fill: var(--hb-faint); stroke: var(--hb-faint); }
+.shield.red .body { fill: var(--hb-sev-critical); stroke: var(--hb-sev-critical); }
+.shield.yellow .body { fill: var(--hb-sev-medium); stroke: var(--hb-sev-medium); }
+.shield.green .body { fill: var(--hb-ok); stroke: var(--hb-ok); }
+.shield .rim { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 2; stroke-linejoin: round; }
+.shield text { font-size: 36px; font-weight: 700; fill: #fff; }
+.shield.yellow text { fill: #26272a; }
+.shield.small { width: 56px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.chip { border-radius: 999px; padding: 3px 14px; font-size: 13px; font-weight: 600; color: #fff; }
+.chip b { margin-right: 4px; }
+a.chip, a.chip:hover { text-decoration: none; cursor: pointer; }
+a.chip:hover { filter: brightness(.92); }
+.chip.sev-critical { background: var(--hb-sev-critical); }
+.chip.sev-high { background: var(--hb-sev-high); }
+.chip.sev-medium { background: var(--hb-sev-medium); }
+.chip.sev-low { background: var(--hb-sev-low); }
+.chip.sev-info { background: var(--hb-sev-info); }
+.chip.sev-high, .chip.sev-medium { color: #26272a; }
+
+/* the same rating again for each direction of attack */
+/* each side is a column: its card, below it its counts */
+.sides { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: var(--hb-s3); margin: 14px 0 var(--hb-s4); }
+.sides > .side { margin: 0; min-width: 0; }
+.sides > .hb-prose { min-width: 0; padding: 0 var(--hb-s1); }
+.rest { margin: 0 0 var(--hb-s4); padding: 0 var(--hb-s1); }
+.side-h { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+.side-h span { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--hb-muted); }
+.side .verdict { gap: 12px; flex-wrap: nowrap; }
+.side .verdict > div { flex: 1 1 0; min-width: 0; }
+.side .sub { font-size: 13px; }
+.side .chips { margin: 10px 0 0; gap: 6px; }
+.side .chip { padding: 2px 12px; }
+@media (max-width: 520px) { .sides { grid-auto-flow: row; grid-template-columns: 1fr; grid-template-rows: none; } }
+
+/* the report as a document */
+.si-report .hb-content { margin: 0 auto; padding-bottom: var(--hb-s5); }
+.si-report .hb-pagehead img { height: 38px; width: auto; flex: none; }
+.todo tr:has(input:checked) label { color: var(--hb-muted); text-decoration: line-through; }
+@media print {
+  .si-report details.hb-card { break-inside: auto; border: 0; padding-left: 0; padding-right: 0; }
+  .si-report details > summary { break-after: avoid; }
+  .si-report details > summary::before { display: none; }
+  .si-report .hb-subcard, .si-report tr { break-inside: avoid; }
+  .si-report .hb-buttons { display: none; }
+  .shield, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .shield { filter: none; }
+}
