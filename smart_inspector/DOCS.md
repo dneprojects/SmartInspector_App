@@ -18,8 +18,8 @@ Smart Inspector prüft eine Home-Assistant-Anlage auf typische Sicherheitslücke
 
 Bis Version 0.8.12 hieß die App „Security Check“. Smart Inspector ist eine eigene App und wird neu installiert.
 
-1. Smart Inspector installieren und starten. → Beim ersten Start übernimmt er von der alten App Berichte und Archiv, Einstellungen, den Stand des Wächters und alles, was als unproblematisch markiert ist.
-2. Unter [Router-Zugang](#router-zugang) die Zugangsdaten neu eingeben. Sie werden nicht übernommen. Bis zur ersten Prüfung erinnert die Übersicht daran: „Daten der App „Security Check“ übernommen. Router-Zugang neu eingeben“, mit Link zu den Einstellungen.
+1. Smart Inspector installieren und starten. → Er beginnt neu: Berichte, Einstellungen, der Stand des Wächters und Markierungen der alten App werden nicht übernommen. Nur die Versionen 0.9.0 und 0.9.1 haben sie beim ersten Start übernommen.
+2. Unter [Einstellungen](#einstellungen) die Angaben, den Umfang und den [Router-Zugang](#router-zugang) neu eingeben.
 3. Eigene Automationen auf das Ereignis `habitron_security_check_alert` auf `smart_inspector_alert` umstellen. Das alte Ereignis gibt es nicht mehr.
 4. Die alte App Security Check entfernen.
 
@@ -85,8 +85,12 @@ Zwei Kacheln nebeneinander, in schmalen Fenstern untereinander:
 
 ### Prüfung starten
 
-1. **Prüfung starten** drücken. → Ein Balken zeigt, wie weit die Prüfung ist.
+1. **Prüfung starten** drücken. → Der Dialog „Prüfung läuft“ zeigt mit einem Balken, wie weit die Prüfung ist, und den aktuellen Schritt.
 2. Warten, bis die Prüfung fertig ist. → Der neue Bericht öffnet sich, die Übersicht zeigt sein Ergebnis.
+
+<!-- bild: pruefung | Dialog Prüfung läuft -->
+
+**Schließen** blendet den Dialog aus, die Prüfung läuft weiter. Solange steht auf der Übersicht „Prüfung läuft“, und **Prüfung starten** fehlt. Ist sie fertig, lädt die Übersicht neu und zeigt das Ergebnis.
 
 Was geprüft wird, steht unter [Umfang](#umfang). Ohne Knopfdruck prüft die App einmal am Tag zur eingestellten Uhrzeit, siehe [Automatische Prüfung](#automatische-pruefung).
 

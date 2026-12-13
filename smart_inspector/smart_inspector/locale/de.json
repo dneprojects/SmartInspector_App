@@ -1350,8 +1350,6 @@
     "auto_daily": "täglich {time}",
     "score_down_title": "Smart Inspector: Security Score",
     "score_down_text": "Security Score von {before} auf {after} gesunken.\n\nBericht: App Smart Inspector, Seite Bericht.",
-    "taken_over": "Daten der App „Security Check“ übernommen.",
-    "taken_over_login": "Router-Zugang neu eingeben",
     "context": "Angaben zur Anlage",
     "q_third_parties": "Sind andere Haushalte betroffen, zum Beispiel durch gemeinsame Heizung oder Haustür?",
     "q_indoor_cameras": "Gibt es Kameras oder Mikrofone in Wohnräumen?",

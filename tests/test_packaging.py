@@ -26,7 +26,7 @@ def test_addon_config_matches_the_code():
     assert cfg["host_network"] is True and cfg["hassio_role"] == "manager"
     assert "ports" not in cfg and "full_access" not in cfg and "privileged" not in cfg
     maps = {m["type"]: m["read_only"] for m in cfg["map"]}
-    assert maps == {"homeassistant_config": True, "addon_config": False, "all_addon_configs": True}  # the last one only until the former data is taken over
+    assert maps == {"homeassistant_config": True, "addon_config": False}
     assert set(cfg["options"]) == set(cfg["schema"]) == {"report_language", "rules_update", "online_checks"}
     assert cfg["options"]["rules_update"] is False and cfg["options"]["online_checks"] is False  # nothing leaves the house by default
     pinned = (APP / "requirements.txt").read_text(encoding="utf-8").split()

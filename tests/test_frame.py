@@ -239,7 +239,11 @@ def _template(name: str) -> str:
 
 def test_overview_is_built_from_the_shared_components():
     text = _template("index.html.j2")
-    assert '<section class="hb-card" id="progress">' in text
+    # a running check shows as a dialog over the page; closing it leaves the check running
+    dialog = text[text.index("{% block dialogs %}"):]
+    assert '<div class="hb-modal-back" id="progress" hidden>' in dialog and '<button type="button" class="hb-btn" data-hb-close>{{ t("web.close") }}</button>' in dialog
+    assert "HabitronUI.openDialog(back);" in text and "s.report_id && !back.hidden" in text
+    assert '{% if status.state == "running" %}<div class="hb-note">{{ t("web.running") }}</div>{% endif %}' in text
     assert '<div class="hb-progress" id="fill" style="--hb-value: {{ status.percent }}%"><span></span></div>' in text
     assert "fill.style.setProperty('--hb-value', s.percent + '%');" in text
     # score shield and chips stay the page's own content inside the card

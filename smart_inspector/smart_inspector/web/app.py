@@ -35,7 +35,7 @@ from .. import updater
 from ..rules import entry_tokens, load_rules
 from ..rules import run as run_rules
 from ..scan import ScanOptions, add_tr064, evaluate, run_scan
-from . import auto, docs, takeover, watcher
+from . import auto, docs, watcher
 from .vault import RouterLogin
 
 _LOGGER = logging.getLogger(__name__)
@@ -394,7 +394,6 @@ async def index(request: web.Request) -> web.Response:
         answered=sum(1 for key in QUESTION_KEYS if settings["answers"][key] != "unknown"),
         bundle=sc["rules"]["bundle"],
         live=await _live(sc),
-        taken=await asyncio.to_thread(takeover.note, sc["data_dir"]),
     )
 
 
@@ -639,7 +638,6 @@ async def _run_scan(app: web.Application, options: ScanOptions, *, daily: bool =
         before = await asyncio.to_thread(_last_score, sc["store"]) if daily else None
         await asyncio.to_thread(sc["store"].save, report_id, report, facts)
         options.router_login = None
-        await asyncio.to_thread(takeover.clear_note, sc["data_dir"])
         try:
             await watcher.after_check(sc, facts, options, now)
         except Exception:  # the check has its report; the watcher catches up with its next run
@@ -1163,12 +1161,6 @@ async def _serve(args: argparse.Namespace) -> None:
         if port is None:
             raise SystemExit("Supervisor did not report an ingress port")
         hosts = [BRIDGE_ADDR, "0.0.0.0"]  # second entry only if the bridge address cannot be bound
-        try:
-            taken = await asyncio.to_thread(takeover.take_over, args.data, datetime.now().astimezone())
-            if taken:
-                _LOGGER.warning("data of the former app taken over: %s files", taken)
-        except Exception:  # the app starts without the former data
-            _LOGGER.exception("taking over the data of the former app failed")
     else:
         port, hosts = args.port, ["127.0.0.1"]
     app = create_app(

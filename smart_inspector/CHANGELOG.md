@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- Leserecht auf die Datenordner anderer Apps entfernt; Daten der App „Security Check“ werden nicht mehr übernommen.
+- Übersicht: „Prüfung läuft“ als Dialog über der Seite; „Schließen“ blendet ihn aus, die Prüfung läuft weiter.
+
 ## 0.9.1
 
 - Automatische Prüfung: täglich zur gewählten Uhrzeit, in den Einstellungen ein- und auszuschalten, Vorgabe an um 03:00.

@@ -2,7 +2,7 @@
 # https://developers.home-assistant.io/docs/apps/configuration
 name: "Smart Inspector"
 description: "Prüft Home Assistant, Apps und auf Wunsch das Heimnetz. Alles bleibt lokal, geändert wird nur nach Bestätigung."
-version: "0.9.1"
+version: "0.9.2"
 slug: "smart_inspector"
 url: "https://github.com/dneprojects/SmartInspector_App"
 arch:
@@ -31,9 +31,6 @@ map:
   # Own data (reports) at /config
   - type: addon_config
     read_only: false
-  # Data folders of all apps, read-only, at /addon_configs: the data of the former app is taken over at the first start
-  - type: all_addon_configs
-    read_only: true
 # The key of the encrypted router login stays out of backups; a backup then holds no readable password.
 backup_exclude:
   - router.key

@@ -12,15 +12,8 @@
 <div class="hb-pagehead"><h1>{{ t("web.nav_overview") }}</h1></div>
 {% if status.state == "error" %}<div class="hb-note hb-bad">{{ status.error }}</div>{% endif %}
 {% if offline %}<div class="hb-note">{{ t("web.dev_mode") }}</div>{% endif %}
-{% if taken %}<div class="hb-note">{{ t("web.taken_over") }} <a href="settings#router">{{ t("web.taken_over_login") }}</a></div>{% endif %}
+{% if status.state == "running" %}<div class="hb-note">{{ t("web.running") }}</div>{% endif %}
 
-{% if status.state == "running" %}
-<section class="hb-card" id="progress">
-  <h2>{{ t("web.running") }}</h2>
-  <div class="hb-progress" id="fill" style="--hb-value: {{ status.percent }}%"><span></span></div>
-  <p class="hb-muted" id="step">{{ status.step }}</p>
-</section>
-{% else %}
 {% set s = last.summary if last else none %}
 <div class="hb-cardpair">
 <section class="hb-card result" data-help="punktzahl">
@@ -82,6 +75,21 @@
   <p class="hb-muted">{{ t("ui.rules_update" if bundle.source == "update" else "ui.rules_image", version=bundle.version, created=bundle.created or "") }}</p>
   <div class="hb-buttons"><a class="hb-btn" href="settings">{{ t("web.change_settings") }}</a></div>
 </details>
+{% endblock %}
+{% block dialogs %}
+{% if status.state == "running" %}
+<div class="hb-modal-back" id="progress" hidden>
+  <div class="hb-modal" role="dialog" aria-modal="true" aria-labelledby="progress-title">
+    <h2 id="progress-title">{{ t("web.running") }}</h2>
+    <div class="hb-modal-body">
+      <div class="hb-progress" id="fill" style="--hb-value: {{ status.percent }}%"><span></span></div>
+      <p class="hb-muted" id="step">{{ status.step }}</p>
+    </div>
+    <div class="hb-modal-foot">
+      <button type="button" class="hb-btn" data-hb-close>{{ t("web.close") }}</button>
+    </div>
+  </div>
+</div>
 {% endif %}
 {% endblock %}
 {% block actions %}
@@ -93,12 +101,13 @@
 {% if status.state == "running" %}
 <script>
 (function () {
-  var fill = document.getElementById('fill'), step = document.getElementById('step');
+  var back = document.getElementById('progress'), fill = document.getElementById('fill'), step = document.getElementById('step');
+  HabitronUI.openDialog(back);
   function poll() {
     fetch('status', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (s) {
       fill.style.setProperty('--hb-value', s.percent + '%');
       step.textContent = s.step;
-      if (s.state === 'done' && s.report_id) { location.href = 'view/' + s.report_id; return; }
+      if (s.state === 'done' && s.report_id && !back.hidden) { location.href = 'view/' + s.report_id; return; }
       if (s.state !== 'running') { location.reload(); return; }
       setTimeout(poll, 1000);
     }).catch(function () { setTimeout(poll, 3000); });
