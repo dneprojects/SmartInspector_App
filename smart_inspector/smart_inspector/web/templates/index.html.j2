@@ -78,15 +78,16 @@
 {% endblock %}
 {% block dialogs %}
 {% if status.state == "running" %}
-<div class="hb-modal-back" id="progress" hidden>
+<div class="hb-modal-back" id="progress" data-hb-wait hidden>
   <div class="hb-modal" role="dialog" aria-modal="true" aria-labelledby="progress-title">
-    <h2 id="progress-title">{{ t("web.running") }}</h2>
+    <h2 id="progress-title" data-done="{{ t("web.run_done") }}" data-failed="{{ t("web.run_failed") }}">{{ t("web.running") }}</h2>
     <div class="hb-modal-body">
       <div class="hb-progress" id="fill" style="--hb-value: {{ status.percent }}%"><span></span></div>
       <p class="hb-muted" id="step">{{ status.step }}</p>
     </div>
     <div class="hb-modal-foot">
-      <button type="button" class="hb-btn" data-hb-close>{{ t("web.close") }}</button>
+      <button type="button" class="hb-btn" id="progress-close" disabled>{{ t("web.close") }}</button>
+      <button type="button" class="hb-btn hb-primary" id="progress-open" disabled>{{ t("web.open_report") }}</button>
     </div>
   </div>
 </div>
@@ -102,13 +103,28 @@
 <script>
 (function () {
   var back = document.getElementById('progress'), fill = document.getElementById('fill'), step = document.getElementById('step');
+  var title = document.getElementById('progress-title'), close = document.getElementById('progress-close'), open = document.getElementById('progress-open');
   HabitronUI.openDialog(back);
+  // the dialog stays until the check has ended; then its button is free
+  close.addEventListener('click', function () { location.reload(); });
   function poll() {
     fetch('status', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (s) {
       fill.style.setProperty('--hb-value', s.percent + '%');
       step.textContent = s.step;
-      if (s.state === 'done' && s.report_id && !back.hidden) { location.href = 'view/' + s.report_id; return; }
-      if (s.state !== 'running') { location.reload(); return; }
+      if (s.state !== 'running') {
+        var done = s.state === 'done' && s.report_id;
+        if (!done && s.state !== 'error') { location.reload(); return; }
+        title.textContent = title.getAttribute(done ? 'data-done' : 'data-failed');
+        step.textContent = done ? '' : s.error;
+        if (done) {
+          fill.style.setProperty('--hb-value', '100%');
+          open.addEventListener('click', function () { location.href = 'view/' + s.report_id; });
+          open.disabled = false;
+        }
+        close.disabled = false;
+        (done ? open : close).focus();
+        return;
+      }
       setTimeout(poll, 1000);
     }).catch(function () { setTimeout(poll, 3000); });
   }

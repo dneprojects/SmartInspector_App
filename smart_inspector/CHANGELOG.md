@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3
+
+- Übersicht: Dialog „Prüfung läuft“ bleibt bis zum Ende der Prüfung; danach „Schließen“ und „Bericht öffnen“.
+- Wartedialog mit Ergebnis bei „Speichern und testen“, „Abfragen und Bericht ergänzen“, „Jetzt nach einem neuen Regelwerk suchen“ und „Jetzt ändern“.
+
 ## 0.9.2
 
 - Leserecht auf die Datenordner anderer Apps entfernt; Daten der App „Security Check“ werden nicht mehr übernommen.

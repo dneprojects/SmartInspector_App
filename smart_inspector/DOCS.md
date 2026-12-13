@@ -11,7 +11,7 @@ Smart Inspector prüft eine Home-Assistant-Anlage auf typische Sicherheitslücke
 
 1. In der Seitenleiste von Home Assistant **Smart Inspector** öffnen. → Die Übersicht erscheint.
 2. Unter [Einstellungen](#einstellungen) die Fragen zur Anlage beantworten und den Umfang wählen, dann **Speichern**. → Die Angaben gelten für jede weitere Prüfung.
-3. In der [Übersicht](#uebersicht) **Prüfung starten** drücken. → Nach einigen Minuten steht der Bericht da. Danach prüft die App jeden Tag von selbst, siehe [Automatische Prüfung](#automatische-pruefung).
+3. In der [Übersicht](#uebersicht) **Prüfung starten** drücken. → Nach einigen Minuten ist die Prüfung abgeschlossen; **Bericht öffnen** zeigt den Bericht. Danach prüft die App jeden Tag von selbst, siehe [Automatische Prüfung](#automatische-pruefung).
 4. Befunde im [Bericht](#bericht) ansehen und, wo angeboten, **Beheben** oder **Anleitung** drücken.
 
 ### Umstieg von Security Check
@@ -50,6 +50,10 @@ Wer am Ende einer Seite weiterscrollt, kommt zur nächsten Seite des Menüs, am 
 
 Wer Einstellungen ändert und die Seite verlässt, ohne zu speichern, wird gefragt, ob die Änderungen verworfen werden sollen. **Zurück** bleibt auf der Seite. Ohne Änderung fragt die App nicht.
 
+### Warten auf ein Ergebnis
+
+Dauert ein Vorgang länger, etwa der Test des Router-Zugangs, zeigt ein Dialog, dass er läuft. **Schließen** ist grau, bis das Ergebnis da ist. Dann steht es im Dialog, und **Schließen** führt zurück zur Seite.
+
 ### Tastatur
 
 Am PC:
@@ -85,12 +89,13 @@ Zwei Kacheln nebeneinander, in schmalen Fenstern untereinander:
 
 ### Prüfung starten
 
-1. **Prüfung starten** drücken. → Der Dialog „Prüfung läuft“ zeigt mit einem Balken, wie weit die Prüfung ist, und den aktuellen Schritt.
-2. Warten, bis die Prüfung fertig ist. → Der neue Bericht öffnet sich, die Übersicht zeigt sein Ergebnis.
+1. **Prüfung starten** drücken. → Der Dialog „Prüfung läuft“ zeigt mit einem Balken, wie weit die Prüfung ist, und den aktuellen Schritt. Bis zum Ende ist die Seite gesperrt.
+2. Warten, bis die Prüfung fertig ist. → Der Dialog heißt jetzt „Prüfung abgeschlossen“.
+3. **Bericht öffnen** zeigt den neuen Bericht, **Schließen** die Übersicht mit dem neuen Ergebnis.
 
 <!-- bild: pruefung | Dialog Prüfung läuft -->
 
-**Schließen** blendet den Dialog aus, die Prüfung läuft weiter. Solange steht auf der Übersicht „Prüfung läuft“, und **Prüfung starten** fehlt. Ist sie fertig, lädt die Übersicht neu und zeigt das Ergebnis.
+Geht etwas schief, heißt der Dialog „Prüfung fehlgeschlagen“ und nennt den Grund.
 
 Was geprüft wird, steht unter [Umfang](#umfang). Ohne Knopfdruck prüft die App einmal am Tag zur eingestellten Uhrzeit, siehe [Automatische Prüfung](#automatische-pruefung).
 
@@ -209,7 +214,7 @@ Befunde, die sich in der App ändern oder mit einer Anleitung abarbeiten lassen,
 
 1. Im Bericht beim Befund **Beheben** drücken. → Die Seite zeigt, was vorher und nachher eingestellt ist, und die Folgen.
 2. Auswählen, was geändert werden soll, und den Haken bei „Ich habe die Änderung und ihre Folgen gelesen“ setzen.
-3. **Jetzt ändern** drücken. → Die App ändert die Einstellung und prüft gleich nach.
+3. **Jetzt ändern** drücken. → Ein Dialog zeigt, dass die Änderung läuft, dann ihr Ergebnis. Die App prüft gleich nach.
 
 Die App ändert selbst:
 
@@ -342,11 +347,11 @@ Mit Benutzername und Kennwort der Fritz!Box liest die App alle Portfreigaben und
 
 1. An der Fritz!Box „Zugriff für Anwendungen zulassen“ einschalten.
 2. Benutzername und Kennwort eintragen. Verlangt die Fritz!Box nur ein Kennwort, bleibt der Benutzername leer.
-3. **Speichern und testen** drücken. → Die Karte zeigt, ob der Zugriff klappt, sonst den Grund.
+3. **Speichern und testen** drücken. → Ein Dialog zeigt, ob der Zugriff klappt, sonst den Grund.
 
 Die Zugangsdaten liegen verschlüsselt auf dem Gerät und gehen nur an den Router. In Backups sind sie nicht lesbar; nach dem Einspielen eines Backups neu eintragen. **Zugangsdaten löschen** entfernt sie.
 
-Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen** im Bericht die Abfrage nach.
+Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen** im Bericht die Abfrage nach: **Abfragen und Bericht ergänzen** drücken, ein Dialog zeigt das Ergebnis.
 
 ### Als unproblematisch markiert
 
@@ -380,7 +385,7 @@ Das Regelwerk enthält Schwellen, Portlisten und Tabellen bekannter Lücken von 
 
 ### Regelwerk aktualisieren
 
-Die App bringt einen Stand mit. Mit `rules_update` holt sie beim Start und vor einer Prüfung einen neueren, höchstens einmal am Tag. Auf der Seite Regelwerk lässt sich auch sofort suchen.
+Die App bringt einen Stand mit. Mit `rules_update` holt sie beim Start und vor einer Prüfung einen neueren, höchstens einmal am Tag. Auf der Seite Regelwerk sucht **Jetzt nach einem neuen Regelwerk suchen** sofort; ein Dialog zeigt das Ergebnis.
 
 - Gesendet wird nur der Abruf der Datei, keine Daten der Anlage.
 - Das Regelwerk ist signiert. Die App nimmt nur echte und neuere Stände an, sonst bleibt der bisherige.

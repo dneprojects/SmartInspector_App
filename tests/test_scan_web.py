@@ -510,8 +510,23 @@ def test_router_login_can_be_tested_in_the_settings(config, rules, tmp_path):
             page = await (await client.get("/settings")).text()
             assert '<div class="hb-note hb-ok">Der Zugriff klappt. Gemeldete Portfreigaben: 3.' in page
             assert "TestBox 7590, Firmware 154.08.03" in page and ROUTER_PASSWORD not in page
+            # the dialog that waits for the test asks for the result as JSON; the page shows it once more afterwards
+            json_only = {"Accept": "application/json"}
+            good = await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER}, headers=json_only, allow_redirects=False)
+            assert good.status == 200 and await good.json() == {
+                "ok": True, "text": "Der Zugriff klappt. Gemeldete Portfreigaben: 3.", "detail": "TestBox 7590, Firmware 154.08.03",
+            }
+            assert '<div class="hb-note hb-ok">Der Zugriff klappt.' in await (await client.get("/settings")).text()
+            bad = await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER, "secret": "nope"}, headers=json_only)
+            answer = await bad.json()
+            assert answer["ok"] is False and answer["text"].startswith("Der Router hat die Anmeldung abgelehnt") and "nope" not in json.dumps(answer)
+            assert answer["detail"].startswith("Technische Angabe: GetGenericPortMappingEntry, HTTP 401")
+            saved = await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD}, headers=json_only, allow_redirects=False)
+            assert saved.status == 303  # only the test answers as JSON
         async with TestClient(TestServer(_client_app(config, tmp_path / "pc"))) as client:
             token = {"csrf": _csrf(await (await client.get("/settings")).text())}
+            empty = await client.post("/settings/router", data={**token, "action": "test", "user": "u"}, headers={"Accept": "application/json"})
+            assert await empty.json() == {"ok": False, "text": "Bitte ein Kennwort eingeben.", "detail": ""}
             await client.post("/settings/router", data={**token, "action": "test", "user": "u", "secret": "p"}, allow_redirects=False)
             assert '<div class="hb-note hb-bad">Die Adresse des Routers ist nicht bekannt.' in await (await client.get("/settings")).text()
 

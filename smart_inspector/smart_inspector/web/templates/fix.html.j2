@@ -107,6 +107,6 @@
 {% endblock %}
 {% block actions %}
     <a class="hb-btn" href="../../view/{{ report_id }}?go={{ finding.id }}" accesskey="z">{{ t("web.back") }}</a>
-    {% if fix and plan.possible %}<button type="submit" form="fix" class="hb-btn hb-primary">{{ t("web.fix_apply") }}</button>
+    {% if fix and plan.possible %}<button type="submit" form="fix" class="hb-btn hb-primary" data-si-wait="{{ t("web.fix_title") }}" data-si-wait-text="{{ t("web.fix_apply_run") }}">{{ t("web.fix_apply") }}</button>
     {% elif not fix and guide.recheck %}<button type="submit" form="recheck" class="hb-btn hb-primary" title="{{ t("web.fix_recheck_text") }}">{{ t("web.fix_recheck") }}</button>{% endif %}
 {% endblock %}

@@ -239,10 +239,12 @@ def _template(name: str) -> str:
 
 def test_overview_is_built_from_the_shared_components():
     text = _template("index.html.j2")
-    # a running check shows as a dialog over the page; closing it leaves the check running
+    # a running check shows as a dialog over the page; its buttons are free when the check has ended
     dialog = text[text.index("{% block dialogs %}"):]
-    assert '<div class="hb-modal-back" id="progress" hidden>' in dialog and '<button type="button" class="hb-btn" data-hb-close>{{ t("web.close") }}</button>' in dialog
-    assert "HabitronUI.openDialog(back);" in text and "s.report_id && !back.hidden" in text
+    assert '<div class="hb-modal-back" id="progress" data-hb-wait hidden>' in dialog
+    assert '<button type="button" class="hb-btn" id="progress-close" disabled>{{ t("web.close") }}</button>' in dialog
+    assert '<button type="button" class="hb-btn hb-primary" id="progress-open" disabled>{{ t("web.open_report") }}</button>' in dialog
+    assert "HabitronUI.openDialog(back);" in text and "close.disabled = false;" in text and "location.href = 'view/' + s.report_id;" in text
     assert '{% if status.state == "running" %}<div class="hb-note">{{ t("web.running") }}</div>{% endif %}' in text
     assert '<div class="hb-progress" id="fill" style="--hb-value: {{ status.percent }}%"><span></span></div>' in text
     assert "fill.style.setProperty('--hb-value', s.percent + '%');" in text
@@ -250,19 +252,36 @@ def test_overview_is_built_from_the_shared_components():
     assert '<section class="hb-card result" data-help="punktzahl">' in text and '<div class="hero" data-help="gesamtwert">' in text
     assert "total_" not in text and "total_" not in (APP / "smart_inspector" / "report" / "templates" / "report.html.j2").read_text(encoding="utf-8")
     assert '<details class="hb-card" data-help="umfang">' in text and '<dl class="hb-kv">' in text
-    assert text.count("hb-primary") == 1
+    assert text.count("hb-primary") == 2  # the bar and the dialog of a check
+
+
+def test_actions_that_take_time_wait_in_a_dialog():
+    base = _template("base.html.j2")
+    assert '<div class="hb-modal-back" id="wait" data-hb-wait data-done="{{ t("web.wait_done") }}" hidden>' in base
+    assert '<span class="hb-spinner"></span>' in base and '<button type="button" class="hb-btn" id="wait-close" disabled>{{ t("web.close") }}</button>' in base
+    assert base.index('id="wait"') < base.index("{% block dialogs %}") and base.count("<script>") == 3  # no script of its own
+    assert "form.getAttribute('action')" in base and "form.action" not in base  # a button of the form may be named action
+    marks = {
+        "settings.html.j2": 'name="action" value="test" class="hb-btn" data-si-wait="{{ t("web.router_test_title") }}"',
+        "view.html.j2": 'action="../router/{{ report_id }}" class="hb-buttons" data-si-wait="{{ t("web.tr064") }}"',
+        "rules.html.j2": 'action="rules" class="hb-buttons" data-si-wait="{{ t("web.nav_rules") }}"',
+        "fix.html.j2": 'form="fix" class="hb-btn hb-primary" data-si-wait="{{ t("web.fix_title") }}"',
+    }
+    for name, mark in marks.items():
+        text = _template(name)
+        assert mark in text and text.count("data-si-wait=") == 1, name
 
 
 def test_rules_page_is_built_from_the_shared_components():
     text = _template("rules.html.j2")
     assert text.count('<section class="hb-card">') == 2 and text.count('<dl class="hb-kv">') == 2 and text.count('<dd class="hb-long">') == 2
-    assert '<form method="post" action="rules" class="hb-buttons">' in text and '<button type="submit" class="hb-btn">' in text
+    assert '<form method="post" action="rules" class="hb-buttons" data-si-wait=' in text and '<button type="submit" class="hb-btn">' in text
 
 
 def test_report_page_is_built_from_the_shared_components():
     text = _template("view.html.j2")
     assert '<details class="hb-card" id="router" data-help="router-zugang"' in text and '<p class="hb-sub">{{ t("web.tr064_text", host=router_host) }}</p>' in text
-    assert '<form method="post" action="../router/{{ report_id }}" class="hb-buttons">' in text
+    assert '<form method="post" action="../router/{{ report_id }}" class="hb-buttons" data-si-wait=' in text
     assert text.count("hb-primary") == 2  # either the query or the way to the settings
     # help topics inside the embedded report; the frame names the topic for everything else in it
     assert '<iframe class="report" id="report" data-help="bericht" src=' in text

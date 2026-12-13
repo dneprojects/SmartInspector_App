@@ -493,8 +493,13 @@ async def settings_marks(request: web.Request) -> web.Response:
 
 
 async def settings_router(request: web.Request) -> web.Response:
-    """Router login: stored encrypted, never shown again. action=test also tries it."""
+    """Router login: stored encrypted, never shown again. action=test also tries it.
+
+    A test asked for as JSON answers with its result, for the dialog that waits for it.
+    """
     sc = request.app[APP]
+    texts: Texts = sc["texts"]
+    as_json = "application/json" in request.headers.get("Accept", "")
     vault: RouterLogin = sc["router_login"]
     form = await request.post()
     action = form.get("action")
@@ -505,6 +510,8 @@ async def settings_router(request: web.Request) -> web.Response:
     if not secret:  # an empty field keeps the stored password
         stored = await asyncio.to_thread(vault.load)
         if stored is None:
+            if as_json and action == "test":
+                return web.json_response({"ok": False, "text": texts.t("web.err_router_empty"), "detail": ""})
             raise web.HTTPSeeOther("../settings?msg=err_router_empty#router")
         secret = stored[1]
     await asyncio.to_thread(vault.save, user, secret)
@@ -517,6 +524,12 @@ async def settings_router(request: web.Request) -> web.Response:
     except RouterError as err:
         _LOGGER.warning("router test failed: %s (%s)", err, err.detail)
         sc["router_test"] = {"ok": False, "message": _router_message(sc["texts"], str(err)), "detail": err.detail}
+    if as_json:
+        test = sc["router_test"]
+        if not test["ok"]:
+            return web.json_response({"ok": False, "text": test["message"], "detail": texts.t("web.err_detail", detail=test["detail"]) if test["detail"] else ""})
+        version = texts.t("web.router_test_version", version=test["version"]) if test["version"] else ""
+        return web.json_response({"ok": True, "text": texts.t("web.router_test_ok", count=test["count"]), "detail": ", ".join(filter(None, (test["model"], version)))})
     raise web.HTTPSeeOther("../settings#router")
 
 
