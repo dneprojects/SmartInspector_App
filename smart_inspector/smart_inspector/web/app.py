@@ -502,7 +502,7 @@ async def settings_router(request: web.Request) -> web.Response:
     as_json = "application/json" in request.headers.get("Accept", "")
     vault: RouterLogin = sc["router_login"]
     form = await request.post()
-    action = form.get("action")
+    action = form.get("do")
     if action == "clear":
         await asyncio.to_thread(vault.clear)
         raise web.HTTPSeeOther("../settings?msg=router_cleared#router")

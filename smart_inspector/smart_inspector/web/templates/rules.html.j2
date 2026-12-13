@@ -24,7 +24,7 @@
     {% endif %}
   </dl>
   {% if update is not none %}
-  <form method="post" action="rules" class="hb-buttons" data-si-wait="{{ t("web.nav_rules") }}" data-si-wait-text="{{ t("web.rules_check_run") }}">
+  <form method="post" action="rules" class="hb-buttons" data-hb-busy="{{ t("web.nav_rules") }}" data-hb-busy-text="{{ t("web.rules_check_run") }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button type="submit" class="hb-btn">{{ t("web.rules_check_now") }}</button>
   </form>

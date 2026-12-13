@@ -65,75 +65,13 @@
 {% block actions %}{% endblock %}
   </div>
 </footer>
-<div class="hb-modal-back" id="wait" data-hb-wait data-done="{{ t("web.wait_done") }}" hidden>
-  <div class="hb-modal" role="dialog" aria-modal="true" aria-labelledby="wait-title">
-    <h2 id="wait-title"></h2>
-    <div class="hb-modal-body">
-      <p id="wait-run"><span class="hb-spinner"></span> <span id="wait-text"></span></p>
-      <div class="hb-note" id="wait-result" hidden></div>
-    </div>
-    <div class="hb-modal-foot">
-      <button type="button" class="hb-btn" id="wait-close" disabled>{{ t("web.close") }}</button>
-    </div>
-  </div>
-</div>
 {% block dialogs %}{% endblock %}
 <script>{{ hb_js|safe }}</script>
 <script>
 HabitronUI.text = { help: {{ t("web.help")|tojson }}, close: {{ t("web.close")|tojson }},
-  discard: { title: {{ t("web.discard_title")|tojson }}, body: {{ t("web.discard_text")|tojson }}, go: {{ t("web.discard_go")|tojson }}, stay: {{ t("web.back")|tojson }} } };
+  discard: { title: {{ t("web.discard_title")|tojson }}, body: {{ t("web.discard_text")|tojson }}, go: {{ t("web.discard_go")|tojson }}, stay: {{ t("web.back")|tojson }} },
+  busy: { done: {{ t("web.wait_done")|tojson }}, failed: {{ t("web.wait_failed")|tojson }}, close: {{ t("web.close")|tojson }} } };
 HabitronUI.help = { url: function (topic) { return '{{ root }}help?embed=1#' + topic; } };
-// A form or button marked data-si-wait takes its time: a dialog waits for the answer, shows it and is closed by its button only.
-(function () {
-  var back = document.getElementById('wait'), title = document.getElementById('wait-title'), text = document.getElementById('wait-text');
-  var run = document.getElementById('wait-run'), result = document.getElementById('wait-result'), close = document.getElementById('wait-close');
-  var next = null, hash = '';
-  function show(kind, nodes) {
-    result.className = 'hb-note' + (kind ? ' ' + kind : '');
-    result.textContent = '';
-    nodes.forEach(function (node) { result.appendChild(node); });
-    run.hidden = true; result.hidden = false; close.disabled = false;
-    close.focus();
-  }
-  function line(value, muted) {
-    var node = document.createElement('span');
-    if (muted) node.className = 'hb-muted';
-    node.textContent = value;
-    return node;
-  }
-  document.addEventListener('submit', function (e) {
-    var form = e.target, by = e.submitter && e.submitter.hasAttribute('data-si-wait') ? e.submitter : form;
-    if (e.defaultPrevented || !by.hasAttribute('data-si-wait') || !window.fetch) return;
-    e.preventDefault();
-    var data = new URLSearchParams(new FormData(form));
-    if (e.submitter && e.submitter.name) data.set(e.submitter.name, e.submitter.value);
-    title.textContent = by.getAttribute('data-si-wait');
-    text.textContent = by.getAttribute('data-si-wait-text') || '';
-    hash = by.getAttribute('data-si-wait-hash') || '';
-    HabitronUI.openDialog(back, e.submitter);
-    fetch(form.getAttribute('action'), {method: 'POST', body: data, headers: {'Accept': 'application/json'}}).then(function (r) {
-      if ((r.headers.get('Content-Type') || '').indexOf('application/json') === 0) {
-        return r.json().then(function (s) {
-          show(s.ok ? 'hb-ok' : 'hb-bad', s.detail ? [line(s.text), document.createElement('br'), line(s.detail, true)] : [line(s.text)]);
-        });
-      }
-      next = r.url;
-      return r.text().then(function (html) {
-        // the page the action leads to names the result: its message, else what a card reports
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var found = doc.querySelector(/[?&]msg=/.test(next) ? 'main.hb-content > .hb-note' : '.hb-card .hb-note.hb-bad');
-        if (!found) { show('', [line(back.getAttribute('data-done'))]); return; }
-        show(found.classList.contains('hb-bad') ? 'hb-bad' : found.classList.contains('hb-ok') ? 'hb-ok' : '',
-          Array.prototype.map.call(found.childNodes, function (node) { return document.importNode(node, true); }));
-      });
-    }).catch(function () { location.reload(); });
-  });
-  close.addEventListener('click', function () {
-    if (next && next.split('#')[0] !== location.href.split('#')[0]) { location.href = next; return; }
-    if (hash) location.hash = hash;
-    location.reload();
-  });
-})();
 </script>
 {% block script %}{% endblock %}
 {% endif %}

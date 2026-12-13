@@ -1567,6 +1567,7 @@
     "rules_check_run": "Suche nach einem neuen Regelwerk.",
     "fix_apply_run": "Änderung wird ausgeführt.",
     "wait_done": "Fertig.",
+    "wait_failed": "Fehlgeschlagen. Bitte erneut versuchen.",
     "router_test_ok": "Der Zugriff klappt. Gemeldete Portfreigaben: {count}.",
     "router_test_version": "Firmware {version}",
     "err_http": "Der Router hat die Abfrage mit einem Fehler beantwortet (HTTP {code}).",

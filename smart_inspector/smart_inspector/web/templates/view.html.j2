@@ -8,9 +8,9 @@
 <details class="hb-card" id="router" data-help="router-zugang"{{ " open" if router_error }}>
   <summary>{{ t("web.tr064") }}</summary>
   <p class="hb-sub">{{ t("web.tr064_text", host=router_host) }}</p>
-  {% if router_error %}<div class="hb-note hb-bad">{{ router_error }}{% if router_detail %}<br><span class="hb-muted">{{ t("web.err_detail", detail=router_detail) }}</span>{% endif %}</div>{% endif %}
+  {% if router_error %}<div class="hb-note hb-bad" data-hb-result>{{ router_error }}{% if router_detail %}<br><span class="hb-muted">{{ t("web.err_detail", detail=router_detail) }}</span>{% endif %}</div>{% endif %}
   {% if router_login %}
-  <form method="post" action="../router/{{ report_id }}" class="hb-buttons" data-si-wait="{{ t("web.tr064") }}" data-si-wait-text="{{ t("web.router_test_run") }}">
+  <form method="post" action="../router/{{ report_id }}" class="hb-buttons" data-hb-busy="{{ t("web.tr064") }}" data-hb-busy-text="{{ t("web.router_test_run") }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button type="submit" class="hb-btn hb-primary">{{ t("web.tr064_start") }}</button>
     <a class="hb-btn" href="../settings#router">{{ t("web.tr064_change") }}</a>

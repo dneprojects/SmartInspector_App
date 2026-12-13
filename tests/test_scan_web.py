@@ -434,11 +434,11 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             none = await client.post(f"/router/{report_id}", data=token, allow_redirects=False)
             assert none.headers["Location"] == f"../view/{report_id}#router"
             assert "keine Zugangsdaten für den Router gespeichert" in await (await client.get(f"/view/{report_id}")).text()
-            empty = await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER}, allow_redirects=False)
+            empty = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER}, allow_redirects=False)
             assert empty.headers["Location"] == "../settings?msg=err_router_empty#router"
 
             # a wrong password: the reason appears inside the card, which opens
-            saved = await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER, "secret": "nope"},
+            saved = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": "nope"},
                                       allow_redirects=False)
             assert saved.headers["Location"] == "../settings?msg=router_saved#router"
             settings = await (await client.get("/settings")).text()
@@ -448,11 +448,11 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             view = await (await client.get(f"/view/{report_id}")).text()
             assert view.index("<iframe") < view.index('<details class="hb-card" id="router" data-help="router-zugang" open>')  # below the report
             card = view[view.index('<details class="hb-card" id="router" data-help="router-zugang" open>'):]
-            assert '<div class="hb-note hb-bad">Der Router hat die Anmeldung abgelehnt' in card[: card.index("</details>")]
+            assert '<div class="hb-note hb-bad" data-hb-result>Der Router hat die Anmeldung abgelehnt' in card[: card.index("</details>")]
 
             # an empty password field keeps the stored one; the right one makes the query work
-            await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
-            await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER})
+            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
+            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER})
             good = await client.post(f"/router/{report_id}", data=token, allow_redirects=False)
             assert good.headers["Location"] == f"../view/{report_id}?msg=tr064_done"
             view = await (await client.get(f"/view/{report_id}")).text()
@@ -486,7 +486,7 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             assert {f["check_id"]: f["status"] for f in doc["findings"]}["RTR-02"] == "finding"
             assert ROUTER_PASSWORD not in json.dumps(doc) and ROUTER_USER not in json.dumps(doc)
 
-            cleared = await client.post("/settings/router", data={**token, "action": "clear"}, allow_redirects=False)
+            cleared = await client.post("/settings/router", data={**token, "do": "clear"}, allow_redirects=False)
             assert cleared.headers["Location"] == "../settings?msg=router_cleared#router" and not list(private.iterdir())
             assert "Keine Zugangsdaten gespeichert" in await (await client.get("/settings")).text()
 
@@ -497,7 +497,7 @@ def test_router_login_can_be_tested_in_the_settings(config, rules, tmp_path):
     async def go():
         async with Stage() as stage, TestClient(TestServer(_client_app(config, tmp_path, stage, rules))) as client:
             token = {"csrf": _csrf(await (await client.get("/settings")).text())}
-            wrong = await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER, "secret": "nope"},
+            wrong = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope"},
                                       allow_redirects=False)
             assert wrong.headers["Location"] == "../settings#router"
             page = await (await client.get("/settings")).text()
@@ -505,29 +505,29 @@ def test_router_login_can_be_tested_in_the_settings(config, rules, tmp_path):
             assert "Technische Angabe: GetGenericPortMappingEntry, HTTP 401" in page
             assert 'class="hb-note hb-bad"' not in await (await client.get("/settings")).text()  # shown once
             # the empty password field keeps the stored one, as with saving
-            await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
-            await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER}, allow_redirects=False)
+            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
+            await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER}, allow_redirects=False)
             page = await (await client.get("/settings")).text()
             assert '<div class="hb-note hb-ok">Der Zugriff klappt. Gemeldete Portfreigaben: 3.' in page
             assert "TestBox 7590, Firmware 154.08.03" in page and ROUTER_PASSWORD not in page
             # the dialog that waits for the test asks for the result as JSON; the page shows it once more afterwards
             json_only = {"Accept": "application/json"}
-            good = await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER}, headers=json_only, allow_redirects=False)
+            good = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER}, headers=json_only, allow_redirects=False)
             assert good.status == 200 and await good.json() == {
                 "ok": True, "text": "Der Zugriff klappt. Gemeldete Portfreigaben: 3.", "detail": "TestBox 7590, Firmware 154.08.03",
             }
             assert '<div class="hb-note hb-ok">Der Zugriff klappt.' in await (await client.get("/settings")).text()
-            bad = await client.post("/settings/router", data={**token, "action": "test", "user": ROUTER_USER, "secret": "nope"}, headers=json_only)
+            bad = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope"}, headers=json_only)
             answer = await bad.json()
             assert answer["ok"] is False and answer["text"].startswith("Der Router hat die Anmeldung abgelehnt") and "nope" not in json.dumps(answer)
             assert answer["detail"].startswith("Technische Angabe: GetGenericPortMappingEntry, HTTP 401")
-            saved = await client.post("/settings/router", data={**token, "action": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD}, headers=json_only, allow_redirects=False)
+            saved = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD}, headers=json_only, allow_redirects=False)
             assert saved.status == 303  # only the test answers as JSON
         async with TestClient(TestServer(_client_app(config, tmp_path / "pc"))) as client:
             token = {"csrf": _csrf(await (await client.get("/settings")).text())}
-            empty = await client.post("/settings/router", data={**token, "action": "test", "user": "u"}, headers={"Accept": "application/json"})
+            empty = await client.post("/settings/router", data={**token, "do": "test", "user": "u"}, headers={"Accept": "application/json"})
             assert await empty.json() == {"ok": False, "text": "Bitte ein Kennwort eingeben.", "detail": ""}
-            await client.post("/settings/router", data={**token, "action": "test", "user": "u", "secret": "p"}, allow_redirects=False)
+            await client.post("/settings/router", data={**token, "do": "test", "user": "u", "secret": "p"}, allow_redirects=False)
             assert '<div class="hb-note hb-bad">Die Adresse des Routers ist nicht bekannt.' in await (await client.get("/settings")).text()
 
     asyncio.run(go())

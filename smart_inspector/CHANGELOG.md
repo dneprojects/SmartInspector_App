@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.4
+
+- Habitron UI 0.56.1, Wartedialog daraus.
+- Wartedialog: Meldung „Fehlgeschlagen. Bitte erneut versuchen.“, wenn keine Antwort kommt.
+
 ## 0.9.3
 
 - Übersicht: Dialog „Prüfung läuft“ bleibt bis zum Ende der Prüfung; danach „Schließen“ und „Bericht öffnen“.

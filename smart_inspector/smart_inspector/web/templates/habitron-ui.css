@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.55.0 - shared look of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.56.1 - shared look of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy,
  * change it here and run tools/sync.py.
  *
@@ -845,6 +845,7 @@ details.hb-legend > .hb-kv > dd { font-weight: 400; text-align: left; max-width:
   width: min(520px, 100%); max-height: calc(100vh - 2 * var(--hb-s5)); overflow: hidden;
   background: var(--hb-surface); border-radius: var(--hb-r); box-shadow: var(--hb-shadow-lg);
 }
+.hb-modal:focus { outline: none; }   /* holds the focus while nothing in it can take it */
 .hb-modal > h2 { margin: 0; border: 0; line-height: 1.25; font-size: var(--hb-fs-h2); color: var(--hb-heading); padding: var(--hb-s4) var(--hb-s5) 0; }
 .hb-modal-body { padding: var(--hb-s3) var(--hb-s5) var(--hb-s4); overflow: auto; min-height: 0; flex: 1 1 auto; }
 .hb-modal > h2, .hb-modal-foot { flex: none; }

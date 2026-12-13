@@ -133,7 +133,8 @@ def test_help_page_is_built_from_the_documentation_of_the_app(config, tmp_path):
             for path in ("/", "/settings"):
                 other = await (await client.get(path)).text()
                 assert r'HabitronUI.text = { help: "Hilfe", close: "Schlie\u00dfen",' in other  # labels of the help panel
-                assert r'discard: { title: "\u00c4nderungen verwerfen?", body: "Die \u00c4nderungen sind noch nicht gespeichert.", go: "Verwerfen", stay: "Zur\u00fcck" } };' in other
+                assert r'discard: { title: "\u00c4nderungen verwerfen?", body: "Die \u00c4nderungen sind noch nicht gespeichert.", go: "Verwerfen", stay: "Zur\u00fcck" },' in other
+                assert r'busy: { done: "Fertig.", failed: "Fehlgeschlagen. Bitte erneut versuchen.", close: "Schlie\u00dfen" } };' in other
                 assert "return './help?embed=1#' + topic;" in other and 'href="./help"' in other and 'href="./archive"' in other
             # inside the help panel: the same sections without the frame
             bare = await client.get("/help?embed=1")
@@ -205,12 +206,12 @@ def test_settings_page_is_built_from_the_shared_components():
 
 def test_clearing_the_router_login_asks_first():
     text = (TEMPLATES / "settings.html.j2").read_text(encoding="utf-8")
-    assert 'name="action" value="clear" class="hb-btn hb-danger" data-hb-ask="clear-ask"' in text
+    assert 'name="do" value="clear" class="hb-btn hb-danger" data-hb-ask="clear-ask"' in text
     dialog = text[text.index("{% block dialogs %}"):]
     assert '<div class="hb-modal-back" id="clear-ask" hidden>' in dialog
     assert 'role="dialog" aria-modal="true"' in dialog and 't("web.router_login_clear_ask")' in dialog
     assert '<button type="button" class="hb-btn" data-hb-close>{{ t("web.cancel") }}</button>' in dialog
-    assert '<button type="submit" form="router-form" name="action" value="clear" class="hb-btn hb-danger">{{ t("web.delete") }}</button>' in dialog
+    assert '<button type="submit" form="router-form" name="do" value="clear" class="hb-btn hb-danger">{{ t("web.delete") }}</button>' in dialog
     assert "<script" not in text
 
 
@@ -222,7 +223,7 @@ def test_dialogs_stand_beside_the_page_and_forms_guard_their_changes():
     assert text.count(" data-hb-guard>") == 3
     # each of the two forms has a save button that works once its form changed; test and delete always work
     assert '<button type="submit" form="settings" class="hb-btn hb-primary" data-hb-save>' in text
-    assert '<button type="submit" name="action" value="save" class="hb-btn" data-hb-save>' in text and text.count("data-hb-save") == 3
+    assert '<button type="submit" name="do" value="save" class="hb-btn" data-hb-save>' in text and text.count("data-hb-save") == 3
     pages = "".join(path.read_text(encoding="utf-8") for path in TEMPLATES.glob("*.j2"))
     assert pages.count("data-hb-save") == 5
 
@@ -257,31 +258,33 @@ def test_overview_is_built_from_the_shared_components():
 
 def test_actions_that_take_time_wait_in_a_dialog():
     base = _template("base.html.j2")
-    assert '<div class="hb-modal-back" id="wait" data-hb-wait data-done="{{ t("web.wait_done") }}" hidden>' in base
-    assert '<span class="hb-spinner"></span>' in base and '<button type="button" class="hb-btn" id="wait-close" disabled>{{ t("web.close") }}</button>' in base
-    assert base.index('id="wait"') < base.index("{% block dialogs %}") and base.count("<script>") == 3  # no script of its own
-    assert "form.getAttribute('action')" in base and "form.action" not in base  # a button of the form may be named action
+    assert 'busy: { done: {{ t("web.wait_done")|tojson }}, failed: {{ t("web.wait_failed")|tojson }}, close: {{ t("web.close")|tojson }} } };' in base
+    assert "data-si-wait" not in base and 'id="wait"' not in base  # the dialog is the one of the shared script
     marks = {
-        "settings.html.j2": 'name="action" value="test" class="hb-btn" data-si-wait="{{ t("web.router_test_title") }}"',
-        "view.html.j2": 'action="../router/{{ report_id }}" class="hb-buttons" data-si-wait="{{ t("web.tr064") }}"',
-        "rules.html.j2": 'action="rules" class="hb-buttons" data-si-wait="{{ t("web.nav_rules") }}"',
-        "fix.html.j2": 'form="fix" class="hb-btn hb-primary" data-si-wait="{{ t("web.fix_title") }}"',
+        "settings.html.j2": 'name="do" value="test" class="hb-btn" data-hb-busy="{{ t("web.router_test_title") }}" data-hb-busy-text="{{ t("web.router_test_run") }}" data-hb-busy-hash="router"',
+        "view.html.j2": 'action="../router/{{ report_id }}" class="hb-buttons" data-hb-busy="{{ t("web.tr064") }}"',
+        "rules.html.j2": 'action="rules" class="hb-buttons" data-hb-busy="{{ t("web.nav_rules") }}"',
+        "fix.html.j2": 'form="fix" class="hb-btn hb-primary" data-hb-busy="{{ t("web.fix_title") }}"',
     }
     for name, mark in marks.items():
         text = _template(name)
-        assert mark in text and text.count("data-si-wait=") == 1, name
+        assert mark in text and text.count("data-hb-busy=") == 1, name
+        # a field named action would hide the address of the form from the script
+        assert 'name="action"' not in text, name
+    # without a message in the address the page names what counts as the result
+    assert '<div class="hb-note hb-bad" data-hb-result>{{ router_error }}' in _template("view.html.j2")
 
 
 def test_rules_page_is_built_from_the_shared_components():
     text = _template("rules.html.j2")
     assert text.count('<section class="hb-card">') == 2 and text.count('<dl class="hb-kv">') == 2 and text.count('<dd class="hb-long">') == 2
-    assert '<form method="post" action="rules" class="hb-buttons" data-si-wait=' in text and '<button type="submit" class="hb-btn">' in text
+    assert '<form method="post" action="rules" class="hb-buttons" data-hb-busy=' in text and '<button type="submit" class="hb-btn">' in text
 
 
 def test_report_page_is_built_from_the_shared_components():
     text = _template("view.html.j2")
     assert '<details class="hb-card" id="router" data-help="router-zugang"' in text and '<p class="hb-sub">{{ t("web.tr064_text", host=router_host) }}</p>' in text
-    assert '<form method="post" action="../router/{{ report_id }}" class="hb-buttons" data-si-wait=' in text
+    assert '<form method="post" action="../router/{{ report_id }}" class="hb-buttons" data-hb-busy=' in text
     assert text.count("hb-primary") == 2  # either the query or the way to the settings
     # help topics inside the embedded report; the frame names the topic for everything else in it
     assert '<iframe class="report" id="report" data-help="bericht" src=' in text

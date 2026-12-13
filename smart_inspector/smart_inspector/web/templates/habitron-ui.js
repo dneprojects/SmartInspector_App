@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.55.0 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.56.1 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy.
  *
  * - Context help: F1 and the "?" in the header (.hb-helpbtn) open the help for
@@ -119,6 +119,15 @@
  *   th[aria-sort="descending"]. The name keeps the choice in the browser
  *   (leave it empty to keep nothing). Rebuilt rows sort again by themselves;
  *   from code: HabitronUI.sortTable(table).
+ * - Slow action: a form, or one of its submit buttons, with
+ *   data-hb-busy="<title>" (data-hb-busy-text: what runs) is sent in the
+ *   background. A waiting dialog shows the title, a spinner and the text;
+ *   nothing on the page can be used meanwhile, its button "Schließen" stays
+ *   grey. Then it shows the result as .hb-note and frees the button, which
+ *   goes on to the page the action led to (data-hb-busy-hash: to its place
+ *   #hash). The result: a JSON answer { ok, text, detail }, else the
+ *   [data-hb-result] of that page, else its first note under main, else
+ *   "Fertig.". Texts: HabitronUI.text.busy = { done, failed, close }.
  * - Link into a folded card: <a href="#id"> to a place inside a closed
  *   details (card, subcard) or to the details itself opens the cards on the
  *   way and lights the place up; so does the page address with #id.
@@ -1086,6 +1095,91 @@
     lightUp(el);
   }
   window.addEventListener("hashchange", unfoldHash);
+
+  // ---- slow action: wait in a dialog, then show the result ----
+  let busyBack = null;
+  function buildBusy() {
+    const text = busyText();
+    const back = document.createElement("div");
+    back.className = "hb-modal-back";
+    back.hidden = true;
+    back.setAttribute("data-hb-wait", "");
+    back.innerHTML = '<div class="hb-modal" role="dialog" aria-modal="true" aria-labelledby="hb-busy-title" tabindex="-1"><h2 id="hb-busy-title"></h2>'
+      + '<div class="hb-modal-body"><p class="hb-busy-run"><span class="hb-spinner"></span> <span></span></p>'
+      + '<div class="hb-note" hidden></div></div>'
+      + '<div class="hb-modal-foot"><button type="button" class="hb-btn hb-busy-close" disabled></button></div></div>';
+    back.querySelector(".hb-busy-close").textContent = text.close;
+    document.body.append(back);
+    return back;
+  }
+  const busyText = () => Object.assign({ done: "Fertig.", failed: "Fehlgeschlagen. Bitte erneut versuchen.", close: "Schließen" }, (ui.text || {}).busy);
+  function busyShow(kind, nodes) {
+    const note = busyBack.querySelector(".hb-note");
+    note.className = "hb-note" + (kind ? " " + kind : "");
+    note.replaceChildren(...nodes);
+    busyBack.querySelector(".hb-busy-run").hidden = true;
+    note.hidden = false;
+    const close = busyBack.querySelector(".hb-busy-close");
+    close.disabled = false;
+    close.focus();
+  }
+  function busyLine(value, muted) {
+    const span = document.createElement("span");
+    if (muted) span.className = "hb-muted";
+    span.textContent = value || "";
+    return span;
+  }
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    const by = e.submitter && e.submitter.hasAttribute("data-hb-busy") ? e.submitter : form;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement) || !by.hasAttribute("data-hb-busy") || !window.fetch) return;
+    e.preventDefault();
+    // attributes, not form.action / form.method: a field named "action" or
+    // "method" would stand in for them; a button may bring its own
+    const sub = e.submitter;
+    const method = ((sub && sub.getAttribute("formmethod")) || form.getAttribute("method") || "get").toUpperCase();
+    const data = new FormData(form);
+    if (e.submitter && e.submitter.name) data.set(e.submitter.name, e.submitter.value);
+    const body = new URLSearchParams(data);
+    let url = new URL((sub && sub.getAttribute("formaction")) || form.getAttribute("action") || "", document.baseURI).href;
+    const init = { method, headers: { Accept: "application/json" } };
+    if (method === "GET") url += (url.includes("?") ? "&" : "?") + body; else init.body = body;
+    busyBack = busyBack || buildBusy();
+    busyBack.querySelector("h2").textContent = by.getAttribute("data-hb-busy");
+    busyBack.querySelector(".hb-busy-run span:last-child").textContent = by.getAttribute("data-hb-busy-text") || "";
+    busyBack.querySelector(".hb-busy-run").hidden = false;
+    busyBack.querySelector(".hb-note").hidden = true;
+    busyBack.querySelector(".hb-busy-close").disabled = true;
+    busyBack.dataset.next = "";
+    busyBack.dataset.hash = by.getAttribute("data-hb-busy-hash") || "";
+    ui.openDialog(busyBack, e.submitter || null);
+    busyBack.querySelector(".hb-modal").focus();
+    fetch(url, init).then((r) => {
+      // a JSON answer leads nowhere: Schließen reloads this page
+      if ((r.headers.get("Content-Type") || "").startsWith("application/json")) {
+        return r.json().then((s) => busyShow(s.ok ? "hb-ok" : "hb-bad",
+          s.detail ? [busyLine(s.text), document.createElement("br"), busyLine(s.detail, true)] : [busyLine(s.text)]));
+      }
+      busyBack.dataset.next = r.url;
+      return r.text().then((html) => {
+        // the page the action leads to names the result
+        const page = new DOMParser().parseFromString(html, "text/html");
+        const found = page.querySelector("[data-hb-result]") || page.querySelector("main.hb-content > .hb-note");
+        if (!found) { busyShow(r.ok ? "" : "hb-bad", [busyLine(r.ok ? busyText().done : busyText().failed)]); return; }
+        const kind = ["hb-ok", "hb-warn", "hb-bad", "hb-info"].find((k) => found.classList.contains(k)) || "";
+        busyShow(kind, [...found.childNodes].map((n) => document.importNode(n, true)));
+      });
+    }).catch(() => busyShow("hb-bad", [busyLine(busyText().failed)]));
+  });
+  document.addEventListener("click", (e) => {
+    if (!busyBack || !(e.target instanceof Element) || !e.target.closest(".hb-busy-close")) return;
+    const next = busyBack.dataset.next;
+    const hash = busyBack.dataset.hash;
+    const here = location.href.split("#")[0];
+    if (next && next.split("#")[0] !== here) { location.href = next + (hash ? "#" + hash : ""); return; }
+    if (hash) history.replaceState(null, "", "#" + hash);
+    location.reload();
+  });
 
   // ---- choice with own file ----
   function filePickSync(box) {

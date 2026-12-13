@@ -52,7 +52,7 @@ Wer Einstellungen ändert und die Seite verlässt, ohne zu speichern, wird gefra
 
 ### Warten auf ein Ergebnis
 
-Dauert ein Vorgang länger, etwa der Test des Router-Zugangs, zeigt ein Dialog, dass er läuft. **Schließen** ist grau, bis das Ergebnis da ist. Dann steht es im Dialog, und **Schließen** führt zurück zur Seite.
+Dauert ein Vorgang länger, etwa der Test des Router-Zugangs, zeigt ein Dialog, dass er läuft. **Schließen** ist grau, bis das Ergebnis da ist. Dann steht es im Dialog, und **Schließen** führt zurück zur Seite. Kommt keine Antwort, steht dort „Fehlgeschlagen. Bitte erneut versuchen.“
 
 ### Tastatur
 
