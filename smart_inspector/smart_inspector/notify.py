@@ -10,6 +10,7 @@ import aiohttp
 
 CORE_API_URL = "http://supervisor/core/api"
 NOTIFICATION_ID = "smart_inspector_watch"
+SCORE_ID = "smart_inspector_score"
 EVENT_TYPE = "smart_inspector_alert"
 _TIMEOUT = aiohttp.ClientTimeout(total=15)
 
@@ -51,6 +52,10 @@ class CoreNotifier:
             "/services/persistent_notification/create",
             {"notification_id": NOTIFICATION_ID, "title": title, "message": message},
         )
+
+    async def score_note(self, title: str, message: str) -> None:
+        """The notification of the daily check, apart from the one of the watcher."""
+        await self._post("/services/persistent_notification/create", {"notification_id": SCORE_ID, "title": title, "message": message})
 
     async def dismiss(self) -> None:
         await self._post("/services/persistent_notification/dismiss", {"notification_id": NOTIFICATION_ID})

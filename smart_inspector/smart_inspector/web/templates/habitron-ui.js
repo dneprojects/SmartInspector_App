@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.54.1 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.55.0 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy.
  *
  * - Context help: F1 and the "?" in the header (.hb-helpbtn) open the help for
@@ -51,14 +51,14 @@
  *   opens the .hb-modal-back with that id (or the one around the .hb-modal
  *   with that id) instead of doing its own action. Without the script the
  *   button simply acts, so make it the plain action (e.g. a submit).
- *   Closed by a [data-hb-close] button, Escape or a click beside the dialog;
- *   the focus goes back to the button. Escape and a click beside also close a
+ *   Closed by a [data-hb-close] button or Escape; a click beside (on the
+ *   greyed page) does nothing. The focus goes back to the button. Escape also closes a
  *   .hb-modal-back the app showed itself: it gets the event "hb-close" and is
  *   then hidden (hidden attribute), unless the app cancels the event to close
  *   it its own way. Better: open it with HabitronUI.openDialog. While open, the page behind is inert
  *   (the dialog may stand anywhere in the page).
- *   A waiting dialog (data-hb-wait on .hb-modal-back) ignores Escape and a
- *   click beside; only the app closes it (closeDialog). Open it with
+ *   A waiting dialog (data-hb-wait on .hb-modal-back) ignores Escape too;
+ *   only the app closes it (closeDialog). Open it with
  *   openDialog too, so the keyboard cannot reach the page behind.
  *   First focus: [autofocus], else the first field, else the first button in
  *   .hb-modal-foot that is neither .hb-danger nor .hb-primary.
@@ -77,7 +77,7 @@
  *   keeps the changes. Without changes it sends at once. No message after.
  *   Only its own part counts: the guard around the button (or its form),
  *   else the guards in its dialog, else the whole page. Closing a dialog with
- *   changes in it (Escape, a close button, a click beside) asks the same.
+ *   changes in it (Escape, a close button) asks the same.
  *   Only the user's own input counts, not events fired by a script, and
  *   not a field marked data-hb-noguard (it only selects, e.g. a row tick).
  *   From code: HabitronUI.setDirty(part, on), HabitronUI.isDirty().
@@ -313,7 +313,7 @@
   // the dialog on top: the last one opened here, else the last one the app showed
   const topDialog = () => (openDialogs.length ? openDialogs[openDialogs.length - 1].back : shownDialogs().pop());
   // a dialog marked data-hb-wait (busy, nothing to decide) stays until the app
-  // closes it: Escape and a click beside do nothing
+  // closes it: Escape does nothing
   const mayDismiss = (back) => back && !back.hasAttribute("data-hb-wait");
 
   ui.closeDialog = function () {
@@ -449,7 +449,7 @@
     const box = el.closest(".hb-modal-back");
     return box ? guards().filter((g) => box.contains(g)) : guards();
   }
-  // closing a dialog (Escape, a close button, a click beside) with changes
+  // closing a dialog (Escape, a close button) with changes
   // in it asks the same; "Verwerfen" drops them and closes the dialog
   let dismissLater = null;
   function dismiss(top) {
@@ -557,10 +557,8 @@
   // was the panel already open when this click began? A click that opens
   // help through the app's own button must not close it again right away
   let downWithPanel = false;
-  let downOn = null;   // a drag from inside the dialog onto its backdrop is no click beside
   document.addEventListener("pointerdown", (e) => {
     downWithPanel = helpShown();
-    downOn = e.target;
     // beside the open panel: close it now, before any handler of the page can
     // stop the click; focus stays where the user clicked. The "?" toggles itself.
     const t = e.target;
@@ -597,7 +595,6 @@
 
   document.addEventListener("click", (e) => {
     const t = e.target;
-    const beside = downWithPanel;
     downWithPanel = false;
     if (!(t instanceof Element)) return;
     // a step chip: the whole chip leads to its page, not only its text
@@ -624,11 +621,6 @@
     const ask = t.closest("[data-hb-ask]");
     if (ask) { e.preventDefault(); ui.openDialog(ask.dataset.hbAsk, ask); return; }
     if (t.closest(".hb-modal [data-hb-close]")) { e.preventDefault(); dismiss(t.closest(".hb-modal-back") || topDialog()); return; }
-    // beside the dialog; a click that only closed the help leaves it open
-    if (t.classList.contains("hb-modal-back") && !beside && downOn === t) {
-      const top = topDialog();
-      if (top === t) { if (mayDismiss(top)) dismiss(top); return; }
-    }
     if (t.closest(".hb-menubtn")) { setNav(!document.body.classList.contains("hb-nav-open")); return; }
     if (t.classList.contains("hb-backdrop") || t.closest(".hb-nav a")) setNav(false);
   });

@@ -11,7 +11,7 @@ Smart Inspector prüft eine Home-Assistant-Anlage auf typische Sicherheitslücke
 
 1. In der Seitenleiste von Home Assistant **Smart Inspector** öffnen. → Die Übersicht erscheint.
 2. Unter [Einstellungen](#einstellungen) die Fragen zur Anlage beantworten und den Umfang wählen, dann **Speichern**. → Die Angaben gelten für jede weitere Prüfung.
-3. In der [Übersicht](#uebersicht) **Prüfung starten** drücken. → Nach einigen Minuten steht der Bericht da.
+3. In der [Übersicht](#uebersicht) **Prüfung starten** drücken. → Nach einigen Minuten steht der Bericht da. Danach prüft die App jeden Tag von selbst, siehe [Automatische Prüfung](#automatische-pruefung).
 4. Befunde im [Bericht](#bericht) ansehen und, wo angeboten, **Beheben** oder **Anleitung** drücken.
 
 ### Umstieg von Security Check
@@ -31,10 +31,10 @@ Links steht das Menü. Am Telefon klappt es über ☰ in der Kopfleiste auf.
 |---|---|
 | Übersicht | Security Score der letzten Prüfung, Live Score des Wächters, neue Prüfung starten |
 | Bericht | der neueste Bericht |
-| Archiv | die letzten zehn Berichte |
+| Archiv | die letzten 30 Berichte |
 | Änderungen | was die App an der Anlage geändert hat, mit Rücknahme |
 | Wächter | Meldungen, wenn an der Anlage etwas neu ist |
-| Einstellungen | Angaben zur Anlage, Umfang, Wächter, Router-Zugang |
+| Einstellungen | Angaben zur Anlage, Umfang, automatische Prüfung, Wächter, Router-Zugang |
 | Regelwerk | Stand und Herkunft der Regeln |
 | Dokumentation | dieses Handbuch |
 
@@ -81,14 +81,14 @@ Zwei Kacheln nebeneinander, in schmalen Fenstern untereinander:
 
 - Ein farbiges Feld mit Zahl im Security Score öffnet im Bericht den ersten Befund dieser Stufe.
 - **Bericht öffnen** rechts unten in der Karte Security Score zeigt den ganzen Bericht.
-- **Anmerkungen** klappt auf und zeigt, was geprüft wurde.
+- **Anmerkungen** klappt auf und zeigt, was geprüft wurde, und ob die automatische Prüfung an ist, etwa „Automatische Prüfung: täglich 03:00“.
 
 ### Prüfung starten
 
 1. **Prüfung starten** drücken. → Ein Balken zeigt, wie weit die Prüfung ist.
 2. Warten, bis die Prüfung fertig ist. → Der neue Bericht öffnet sich, die Übersicht zeigt sein Ergebnis.
 
-Was geprüft wird, steht unter [Umfang](#umfang).
+Was geprüft wird, steht unter [Umfang](#umfang). Ohne Knopfdruck prüft die App einmal am Tag zur eingestellten Uhrzeit, siehe [Automatische Prüfung](#automatische-pruefung).
 
 Ist der [Wächter](#waechter) eingeschaltet, läuft er bei der Prüfung mit. Er nimmt, was die Prüfung gelesen hat, aber nur so weit, wie [seine Einstellungen](#waechter-einschalten) es erlauben. Neue Meldungen erscheinen dann sofort im Wächter und im Live Score.
 
@@ -187,7 +187,7 @@ Ein Bericht beschreibt den Aufbau der Anlage. Er gehört nicht in öffentliche F
 
 In der App: Menü › Archiv
 
-Die letzten zehn Berichte, der neueste oben. Der Punkt vor dem Datum zeigt die Ampel.
+Die letzten 30 Berichte, der neueste oben. Der Punkt vor dem Datum zeigt die Ampel.
 
 <!-- bild: archiv | Archiv mit einem Bericht -->
 
@@ -264,7 +264,7 @@ Der Wächter meldet, was an der Anlage neu ist, auch zwischen zwei Prüfungen. E
 | Wann | Was der Wächter vergleicht |
 |---|---|
 | alle 15 Minuten | Konten, langlebige Token, Apps, Geräteliste |
-| einmal je Nacht, zwischen 2 und 5 Uhr | offene Ports am Home-Assistant-Gerät |
+| einmal je Nacht, zwischen 2 und 5 Uhr | offene Ports am Home-Assistant-Gerät; fällt die [automatische Prüfung](#automatische-pruefung) in diese Zeit, wartet der Wächter auf sie |
 | nachts, mit Zustimmung | Geräte im Heimnetz und ihre Dienste; Portfreigaben am Router, mit Router-Zugang auch dessen Geräteliste |
 
 Gemeldet wird zum Beispiel ein neues Konto, ein neuer Administrator, ein entfernter zweiter Faktor, ein neues Token, eine neue App oder eine App mit mehr Rechten, ein abgeschalteter Schutzmodus, ein neues Gerät, ein neuer offener Port oder eine neue Portfreigabe. Ein neues Gerät meldet er erst, wenn es beim nächsten Lauf noch da ist. Die Ports eines neuen Geräts merkt er sich ohne eigene Meldung; erst ein Port, der später dazukommt, wird gemeldet.
@@ -292,7 +292,7 @@ In der App: Menü › Einstellungen
 
 Alles hier gilt für jede weitere Prüfung, bis es geändert wird. **Speichern** unten sichert die Angaben und den Umfang.
 
-Die Einstellungen stehen in sechs Karten. Beim Öffnen der Seite sind alle zu. Ein Klick auf die Überschrift klappt eine Karte auf, die zuvor offene klappt zu. In der Überschrift steht der Stand, etwa 4/4 beantwortete Fragen, ob der Wächter an ist oder ob Zugangsdaten gespeichert sind.
+Die Einstellungen stehen in sieben Karten. Beim Öffnen der Seite sind alle zu. Ein Klick auf die Überschrift klappt eine Karte auf, die zuvor offene klappt zu. In der Überschrift steht der Stand, etwa 4/4 beantwortete Fragen, ob der Wächter an ist oder ob Zugangsdaten gespeichert sind.
 
 ### Angaben zur Anlage
 
@@ -309,6 +309,17 @@ Mit Haken zusätzlich:
 - **Namen im Bericht kürzen**: Konten, Geräte und Apps erscheinen nur als Kürzel. Für Berichte, die weitergegeben werden.
 
 Kennt Home Assistant ein Gerät, nennt der Befund seine Art: Haustechnik, Kamera oder Unterhaltungsgerät. Befunde an Fernsehern und Lautsprechern zählen höchstens als niedrig.
+
+### Automatische Prüfung
+
+<!-- bild: automatik | Karte Automatische Prüfung in den Einstellungen -->
+
+Mit dem Haken **Täglich prüfen** startet die App die Prüfung einmal am Tag zur gewählten Uhrzeit von selbst, mit den Angaben und dem Umfang von dieser Seite. Ohne eigene Einstellung ist sie eingeschaltet, um 03:00.
+
+- Der Bericht kommt ins Archiv, die Übersicht zeigt den neuen Security Score.
+- Sinkt der Security Score gegenüber dem Bericht davor, erscheint in Home Assistant die Benachrichtigung „Smart Inspector: Security Score“. Sie kommt zusätzlich zu den Benachrichtigungen des Wächters.
+- Läuft die App zur gewählten Uhrzeit nicht, holt sie die Prüfung bis drei Stunden danach nach, sonst am nächsten Tag.
+- Die Überschrift der Karte zeigt, ob die automatische Prüfung an oder aus ist.
 
 ### Wächter einschalten
 

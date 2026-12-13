@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- Automatische Prüfung: täglich zur gewählten Uhrzeit, in den Einstellungen ein- und auszuschalten, Vorgabe an um 03:00.
+- Automatische Prüfung meldet an Home Assistant, wenn der Security Score sinkt.
+- Archiv hält die letzten 30 Berichte.
+- Dialoge: Seite dahinter abgedunkelt, Schließen nur über die Knöpfe und Escape (Habitron UI 0.55.0).
+
 ## 0.9.0
 
 - Die App heißt „Smart Inspector“, mit neuer Kennung `smart_inspector`.

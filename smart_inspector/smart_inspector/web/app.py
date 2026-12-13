@@ -28,21 +28,21 @@ from ..collectors.supervisor import SupervisorClient, own_ingress_port
 from ..collectors.supervisor import gateway as router_address
 from ..const import VERSION
 from ..i18n import Texts
-from ..notify import CoreNotifier
+from ..notify import CoreNotifier, NotifyError
 from ..redact import RedactFilter, redact
 from ..report.render import render_html
 from .. import updater
 from ..rules import entry_tokens, load_rules
 from ..rules import run as run_rules
 from ..scan import ScanOptions, add_tr064, evaluate, run_scan
-from . import docs, takeover, watcher
+from . import auto, docs, takeover, watcher
 from .vault import RouterLogin
 
 _LOGGER = logging.getLogger(__name__)
 
 INGRESS_PEER = "172.30.32.2"  # Supervisor; the only client allowed inside the add-on
 BRIDGE_ADDR = "172.30.32.1"  # hassio bridge address of the host (add-on runs in the host network)
-KEEP_REPORTS = 10
+KEEP_REPORTS = 30
 _REPORT_ID = re.compile(r"\d{8}-\d{6}")
 _FINDING_ID = re.compile(r"F-\d{4}")
 _ENTRY_ID = re.compile(r"\d{8}-\d{6}-\d{1,3}")
@@ -105,11 +105,11 @@ class Settings:
         except ValueError:
             answers = normalize_answers(None)
         scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
-        return {"answers": answers, "scope": {key: scope.get(key) is True for key in SCOPE_KEYS}}
+        return {"answers": answers, "scope": {key: scope.get(key) is True for key in SCOPE_KEYS}, "auto": auto.normalize(doc.get("auto"))}
 
-    def save(self, answers: dict[str, str], scope: dict[str, bool]) -> None:
+    def save(self, answers: dict[str, str], scope: dict[str, bool], daily: dict[str, Any] | None = None) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        doc = {"answers": answers, "scope": {key: bool(scope.get(key)) for key in SCOPE_KEYS}}
+        doc = {"answers": answers, "scope": {key: bool(scope.get(key)) for key in SCOPE_KEYS}, "auto": auto.normalize(daily)}
         self.path.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
 
 
@@ -432,6 +432,7 @@ async def settings_page(request: web.Request) -> web.Response:
         router_test=test,
         watch=sc["watch"].settings(),
         notify_from=watch.NOTIFY_FROM,
+        hours=auto.HOURS,
         marks=_marks(sc),
     )
 
@@ -446,7 +447,9 @@ async def settings_save(request: web.Request) -> web.Response:
     scope = {"lan": form.get("consent_lan") == "1", "router": form.get("consent_router") == "1", "anonymize": form.get("anonymize") == "1"}
     if sc["supervisor"] is None:  # the two boxes are locked outside the app: keep what was stored
         scope.update({key: sc["settings"].load()["scope"][key] for key in ("lan", "router")})
-    await asyncio.to_thread(sc["settings"].save, answers, scope)
+    hour = str(form.get("auto_hour", ""))
+    daily = {"on": form.get("auto_on") == "1", "hour": int(hour) if hour.isascii() and hour.isdigit() and len(hour) <= 2 else None}
+    await asyncio.to_thread(sc["settings"].save, answers, scope, daily)
     watching = {key: form.get(f"watch_{key}") == "1" for key in watch.SETTING_KEYS}
     if sc["supervisor"] is None:
         watching.update({key: sc["watch"].settings()[key] for key in ("lan", "router")})
@@ -573,9 +576,30 @@ async def status(request: web.Request) -> web.Response:
 
 async def start_scan(request: web.Request) -> web.Response:
     sc = request.app[APP]
-    state: ScanState = sc["state"]
-    if state.state == "running":
+    if sc["state"].state == "running":
         raise web.HTTPSeeOther("./?msg=err_busy_scan")
+    await _launch(request.app)
+    raise web.HTTPSeeOther("./")
+
+
+async def auto_check(app: web.Application, now: datetime) -> bool:
+    """Called every minute. Starts the daily check when its hour has come. True: a check was started."""
+    sc = app[APP]
+    if sc["state"].state == "running":
+        return False
+    settings = await asyncio.to_thread(sc["settings"].load)
+    ids = await asyncio.to_thread(sc["store"].ids)
+    start = auto.due(settings["auto"], now, ids[0] if ids else None, sc["auto_tried"])
+    if start is None:
+        return False
+    sc["auto_tried"] = start
+    await _launch(app, daily=True)
+    return True
+
+
+async def _launch(app: web.Application, *, daily: bool = False) -> None:
+    sc = app[APP]
+    state: ScanState = sc["state"]
     settings = sc["settings"].load()  # answers and scope come from the settings page
     in_addon = sc["supervisor"] is not None
     options = ScanOptions(
@@ -593,11 +617,10 @@ async def start_scan(request: web.Request) -> web.Response:
     if sc["options_hook"]:
         sc["options_hook"](options)
     state.state, state.step, state.percent, state.error, state.report_id = "running", "config", 0, "", None
-    state.task = asyncio.create_task(_run_scan(request.app, options))
-    raise web.HTTPSeeOther("./")
+    state.task = asyncio.create_task(_run_scan(app, options, daily=daily))
 
 
-async def _run_scan(app: web.Application, options: ScanOptions) -> None:
+async def _run_scan(app: web.Application, options: ScanOptions, *, daily: bool = False) -> None:
     sc = app[APP]
     state: ScanState = sc["state"]
     now = datetime.now().astimezone()
@@ -613,6 +636,7 @@ async def _run_scan(app: web.Application, options: ScanOptions) -> None:
         )
         _, report, _ = await asyncio.to_thread(evaluate, facts, sc["rules"], sc["texts"], now)
         report_id = now.strftime("%Y%m%d-%H%M%S")
+        before = await asyncio.to_thread(_last_score, sc["store"]) if daily else None
         await asyncio.to_thread(sc["store"].save, report_id, report, facts)
         options.router_login = None
         await asyncio.to_thread(takeover.clear_note, sc["data_dir"])
@@ -622,11 +646,31 @@ async def _run_scan(app: web.Application, options: ScanOptions) -> None:
             _LOGGER.exception("watcher run after the check failed")
         if options.router_error:
             sc["router_errors"] = {report_id: (options.router_error, options.router_error_detail)}
+        if daily:
+            await _tell_score(sc, before, report["summary"].get("score"))
         state.report_id, state.percent, state.state = report_id, 100, "done"
     except Exception as err:  # the UI must always get an answer
         _LOGGER.exception("scan failed")
         state.error = sc["texts"].t("web.err_scan", detail=type(err).__name__)
         state.state = "error"
+
+
+def _last_score(store: Store) -> int | None:
+    rows = store.listing()
+    summary = rows[0]["summary"] if rows else None
+    return summary.get("score") if isinstance(summary, dict) else None
+
+
+async def _tell_score(sc: dict[str, Any], before: int | None, after: int | None) -> None:
+    """After the daily check: tell Home Assistant when the score went down."""
+    if sc["notifier"] is None or not isinstance(before, int) or not isinstance(after, int) or after >= before:
+        return
+    texts: Texts = sc["texts"]
+    try:
+        async with sc["notifier"]() as core:
+            await core.score_note(texts.t("web.score_down_title"), texts.t("web.score_down_text", before=before, after=after))
+    except NotifyError as err:
+        _LOGGER.warning("daily check could not tell Home Assistant: %s", err)
 
 
 async def view(request: web.Request) -> web.Response:
@@ -1040,6 +1084,7 @@ def create_app(
         "settings": Settings(data_dir),
         "accepted": Accepted(data_dir),
         "state": ScanState(),
+        "auto_tried": None,
         "rules": load_rules(data_dir),
         "read_options": options_reader,
         "rules_url": rules_url,
@@ -1153,7 +1198,7 @@ async def _serve(args: argparse.Namespace) -> None:
         break
     else:
         raise SystemExit("no address to listen on")
-    await watcher.loop(app[APP])
+    await watcher.loop(app[APP], also=lambda now: auto_check(app, now))
 
 
 def main(argv: list[str] | None = None) -> None:

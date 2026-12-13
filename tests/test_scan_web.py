@@ -330,6 +330,7 @@ def test_ui_offline_run(config, tmp_path):
             assert json.loads((tmp_path / "data" / "settings.json").read_text(encoding="utf-8")) == {
                 "answers": {"third_parties": "yes", "indoor_cameras": "unknown", "remote_access": "unknown", "shared_network": "unknown", "audience": "owner"},
                 "scope": {"lan": False, "router": False, "anonymize": True},
+                "auto": {"on": False, "hour": 3},
             }
             assert "1 von 4 Fragen beantwortet" in await (await client.get("/")).text()
 
@@ -787,7 +788,7 @@ def test_settings_list_all_marks_and_take_them_away(config, rules, tmp_path):
         async with TestClient(TestServer(app)) as client:
             page = await (await client.get("/settings")).text()
             assert "Als unproblematisch markiert" in page and page.count('name="mark"') == 3 and "Keine Markierungen." not in page
-            assert '<span class="hb-badge">3</span>' in page and '<span class="hb-badge">0/4</span>' in page and page.count("<details ") == 6 and "<td>02.12.2026</td>" in page
+            assert '<span class="hb-badge">3</span>' in page and '<span class="hb-badge">0/4</span>' in page and page.count("<details ") == 7 and "<td>02.12.2026</td>" in page
             assert '<label for="mark-1">192.168.1.99:9999 · ebus (eBUS)</label><br><span class="hb-muted">Steuer-Port ohne Anmeldung offen</span>' in page
             values = re.findall(r'name="mark" value="([^"]+)"', page)
             assert values[0] == "LAN-03.control|192.168.1.99:9999 · ebus (eBUS)" and "192.168.1.33:80/443" in values[2]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -11,6 +12,7 @@ from .. import watch
 from ..notify import NotifyError
 from ..redact import mask_name
 from ..scan import ScanOptions, run_scan
+from . import auto
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_LINES = 8  # events named in the notification
@@ -141,17 +143,25 @@ async def tick(sc: dict[str, Any], now: datetime) -> list[dict[str, Any]] | None
     if not state["settings"]["on"] or sc["state"].state == "running" or sc["watch_lock"].locked():
         return None
     last = watch._time(state.get("last_quick"))
-    full = watch.round_due(state, now)
+    # the daily check of this night reads all a round reads: the round waits for it
+    full = watch.round_due(state, now) and not auto.ahead(sc["settings"].load()["auto"], now, watch.ROUND_HOURS)
     if not full and last is not None and now - last < timedelta(minutes=watch.QUICK_MINUTES):
         return None
     async with sc["watch_lock"]:
         return await run(sc, now, full=full)
 
 
-async def loop(sc: dict[str, Any], *, pause: float = 60.0) -> None:
-    """Background task of the app."""
+async def loop(sc: dict[str, Any], *, pause: float = 60.0, also: Callable[[datetime], Awaitable[Any]] | None = None) -> None:
+    """Background task of the app. also: called before every tick, for the daily check."""
     while True:
         await asyncio.sleep(pause)
+        try:
+            if also is not None:
+                await also(datetime.now().astimezone())
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _LOGGER.exception("daily check could not start")
         try:
             await tick(sc, datetime.now().astimezone())
         except asyncio.CancelledError:

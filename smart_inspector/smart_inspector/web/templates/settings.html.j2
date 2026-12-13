@@ -34,6 +34,20 @@
     <label class="hb-option"><input type="checkbox" name="anonymize" value="1"{{ " checked" if settings.scope.anonymize }}><strong>{{ t("web.anonymize") }}</strong><span>{{ t("web.anonymize_text") }}</span></label>
   </details>
 
+  <details class="hb-card" name="settings" id="automatik" data-help="automatische-pruefung">
+    <summary><span>{{ t("web.auto") }}</span><span class="hb-h2-end"><span class="hb-badge{{ " hb-ok" if settings.auto.on }}">{{ t("web.on") if settings.auto.on else t("web.off") }}</span></span></summary>
+    <p class="hb-sub">{{ t("web.auto_text") }}</p>
+    <label class="hb-option"><input type="checkbox" name="auto_on" value="1"{{ " checked" if settings.auto.on }}><strong>{{ t("web.auto_on") }}</strong><span>{{ t("web.auto_on_text") }}</span></label>
+    <div class="hb-form hb-wide">
+      <label for="auto-hour">{{ t("web.auto_hour") }}</label>
+      <div><select id="auto-hour" name="auto_hour">
+        {% for hour in hours %}
+        <option value="{{ hour }}"{{ " selected" if settings.auto.hour == hour }}>{{ "%02d:00" % hour }}</option>
+        {% endfor %}
+      </select></div>
+    </div>
+  </details>
+
   <details class="hb-card" name="settings" id="waechter" data-help="waechter-einschalten">
     <summary><span>{{ t("web.nav_watch") }}</span><span class="hb-h2-end"><span class="hb-badge{{ " hb-ok" if watch.on }}">{{ t("web.on") if watch.on else t("web.off") }}</span></span></summary>
     <p class="hb-sub">{{ t("web.watch_set_text") }}</p>

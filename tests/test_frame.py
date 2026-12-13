@@ -191,10 +191,10 @@ def test_settings_page_is_built_from_the_shared_components():
     for old in ('class="pcard', 'class="row', 'class="note', 'class="buttons', 'class="primary"', 'class="check', 'class="kv"', 'class="muted"'):
         assert old not in text, old
     # every card folds, one of them is open at a time
-    assert text.count('<details class="hb-card" name="settings" id="') == 6 and "<section" not in text and " open" not in text
-    assert text.count("<summary>") == 6 and text.count("</details>") == 6
-    assert text.count('<div class="hb-form hb-wide">') == 2 and text.count('<div class="hb-form">') == 1
-    assert text.count('<label class="hb-option"><input type="checkbox"') == 6 and '<dl class="hb-kv">' in text
+    assert text.count('<details class="hb-card" name="settings" id="') == 7 and "<section" not in text and " open" not in text
+    assert text.count("<summary>") == 7 and text.count("</details>") == 7
+    assert text.count('<div class="hb-form hb-wide">') == 3 and text.count('<div class="hb-form">') == 1
+    assert text.count('<label class="hb-option"><input type="checkbox"') == 7 and '<dl class="hb-kv">' in text
     # every field of a form row has its label
     for field in re.findall(r'<(?:select|input) id="([^"]+)"', text):
         assert f'<label for="{field}">' in text, field
