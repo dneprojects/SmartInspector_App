@@ -13,6 +13,15 @@ def _open_ports(ctx: Ctx) -> list[dict[str, Any]]:
     return ctx.facts["host_ports"]["open"]
 
 
+def _host_entries(ctx: Ctx, ports: list[dict[str, Any]], severity: Any, *, pages: bool = False) -> list[Entry]:
+    """Ports of the Home Assistant host as entries the user can mark. severity: one level or a function of the port."""
+    links = _host_links(ctx, ports) if pages else [None] * len(ports)
+    return [
+        Entry("host", [p["port"]], _port_label(p), severity(p) if callable(severity) else severity, link)
+        for p, link in zip(ports, links)
+    ]
+
+
 def _core_port(ctx: Ctx) -> int:
     system = ctx.facts.get("system") or {}
     return (system.get("core") or {}).get("port") or ctx.facts["http"]["server_port"]
@@ -44,12 +53,10 @@ def host_open_ports(ctx: Ctx) -> list[Finding]:
     steering = [p for p in ports if p["port"] in control and p not in unassigned]
     results: list[Finding] = []
     if unknown:
-        results.append(
-            ctx.finding("NET-01", "unknown", "medium", affected=[f"Port {p['port']}" for p in unknown], n=len(unknown), total=len(ports))
-        )
+        results.append(ctx.listed("NET-01", "unknown", _host_entries(ctx, unknown, "medium"), total=len(ports)))
     if steering:
         severity = "high" if ctx.answer("third_parties") == "yes" else "medium"
-        results.append(ctx.finding("NET-01", "control", severity, affected=[_port_label(p) for p in steering], n=len(steering)))
+        results.append(ctx.listed("NET-01", "control", _host_entries(ctx, steering, severity)))
     if dynamic:
         results.append(
             ctx.finding("NET-01", "dynamic", "info", affected=[f"Port {p['port']}" for p in dynamic], n=len(dynamic), limit=floor)
@@ -64,23 +71,11 @@ def host_web_without_login(ctx: Ctx) -> list[Finding]:
     unclear = [p for p in pages if p["http"]["auth"] == "unclear"]
     results: list[Finding] = []
     if open_pages:
-        streams = any(p["port"] in ctx.rules["stream_ports"] for p in open_pages)
-        results.append(
-            ctx.finding(
-                "NET-02",
-                "open",
-                "high" if streams else "medium",
-                affected=[_port_label(p) for p in open_pages],
-                links=_host_links(ctx, open_pages),
-                n=len(open_pages),
-            )
-        )
+        streams = ctx.rules["stream_ports"]
+        entries = _host_entries(ctx, open_pages, lambda p: "high" if p["port"] in streams else "medium", pages=True)
+        results.append(ctx.listed("NET-02", "open", entries))
     if unclear:
-        results.append(
-            ctx.finding(
-                "NET-02", "unclear", "info", affected=[_port_label(p) for p in unclear], links=_host_links(ctx, unclear), n=len(unclear)
-            )
-        )
+        results.append(ctx.listed("NET-02", "unclear", _host_entries(ctx, unclear, "info", pages=True)))
     return results or [ctx.ok("NET-02", n=len(pages))]
 
 

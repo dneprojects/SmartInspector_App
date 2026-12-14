@@ -82,7 +82,7 @@ body.hb.si-report .hb-content { max-width: none; padding: 0 2px var(--hb-s2); }
 }</style>"""
 SCOPE_KEYS = ("lan", "router", "anonymize")
 ATTEST_KEYS = ("firewall",)  # statements of the user that stand in for a check
-MARKABLE = ("LAN-02", "LAN-03", "LAN-05")  # findings whose devices the user can mark as harmless
+MARKABLE = ("LAN-02", "LAN-03", "LAN-05", "NET-01", "NET-02")  # findings whose entries the user can mark as harmless
 
 
 def _created(report_id: str) -> str:

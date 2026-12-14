@@ -250,12 +250,17 @@ Für die meisten übrigen Befunde gibt es eine Anleitung mit Schritten und Knöp
 
 ### Geräte als unproblematisch markieren
 
-Befunde aus dem Heimnetz listen einzelne Geräte auf, etwa Weboberflächen ohne Anmeldung. In der Anleitung hat jedes Gerät einen Haken.
+Manche Befunde listen einzelne Einträge auf:
 
-1. Den Haken bei einem Gerät setzen, das so offen sein darf, zum Beispiel eine Website für alle, und **Speichern** drücken. → Der Bericht wird neu bewertet; das Gerät zählt nicht mehr für Punktzahl und Ampel.
-2. Den Haken wieder entfernen und speichern. → Das Gerät zählt wieder.
+- im Heimnetz die Geräte, etwa mit Weboberfläche ohne Anmeldung,
+- am Home-Assistant-Gerät die Ports: „Steuer-Port am Host offen“, „Offene Ports am Host ohne Zuordnung“, „Weboberfläche am Host ohne Anmeldung“ und „Weboberfläche am Host, Anmeldung nicht erkennbar“.
 
-Ein Haken gilt für Adresse und Ports, an denen er gesetzt wurde. Antwortet das Gerät woanders, zählt es wieder.
+In der Anleitung steht dafür die Karte „Als unproblematisch markieren“, mit einem Haken je Eintrag.
+
+1. Den Haken bei einem Eintrag setzen, der so offen sein darf, zum Beispiel eine Website für alle, und **Speichern** drücken. → Der Bericht wird neu bewertet. Der Eintrag zählt nicht mehr für Punktzahl und Ampel und steht im Bericht unter „Zählt nicht“.
+2. Den Haken wieder entfernen und speichern. → Der Eintrag zählt wieder.
+
+Ein Haken gilt für Adresse und Ports, an denen er gesetzt wurde. Antwortet das Gerät woanders, zählt es wieder. „Wechselnde Ports am Host offen“ lässt sich nicht markieren. Bei älteren Berichten geht das Markieren erst nach einer neuen Prüfung.
 
 Alle Markierungen stehen unter Einstellungen in der Karte [Als unproblematisch markiert](#als-unproblematisch-markiert), auch solche, die die Prüfung gerade nicht findet.
 
@@ -377,7 +382,7 @@ Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen
 
 <!-- bild: markiert | Karte Als unproblematisch markiert in den Einstellungen -->
 
-Die Karte listet alle Geräte, die in einer Anleitung als unproblematisch markiert wurden, siehe [Geräte als unproblematisch markieren](#geraete-als-unproblematisch-markieren). Jede Zeile nennt Gerät, Befund und Datum, auch wenn die Prüfung das Gerät gerade nicht findet. Die Überschrift zeigt die Anzahl.
+Die Karte listet alle Geräte und Ports am Home-Assistant-Gerät, die in einer Anleitung als unproblematisch markiert wurden, siehe [Geräte als unproblematisch markieren](#geraete-als-unproblematisch-markieren). Jede Zeile nennt Eintrag, Befund und Datum, auch wenn die Prüfung den Eintrag gerade nicht findet. Die Überschrift zeigt die Anzahl.
 
 1. Den Haken bei einem Eintrag entfernen und **Speichern** drücken. → Der Eintrag zählt wieder. Der neueste Bericht wird sofort neu bewertet.
 

@@ -11,6 +11,7 @@ import jsonschema
 from conftest import NOW
 from fakes import ADDON_SECRETS, TOKEN, serve, supervisor_app, supervisor_data
 
+from smart_inspector import fixes
 from smart_inspector.collectors import collect
 from smart_inspector.collectors.supervisor import SupervisorClient, collect_supervisor, own_ingress_port, summarize_options
 from smart_inspector.i18n import Texts
@@ -182,6 +183,26 @@ def test_host_port_rules(config, rules):
     assert _keys(findings, "NET-02") == {"open": "medium", "unclear": "info"}
     ingress = next(f for f in findings if f.check_id == "ADD-07" and f.key == "ingress")
     assert ingress.affected == ["Smart Hub: Port 8099 (Smart Hub)"]
+    # single ports of the host can be marked as harmless, changing ports cannot
+    host = {(f.check_id, f.key): f for f in findings if f.check_id in ("NET-01", "NET-02")}
+    control = host["NET-01", "control"]
+    assert control.entries == [{"id": "NET-01.control:host:7777", "label": "Smart Hub: Port 7777", "accepted": False}]
+    assert [e["id"] for e in host["NET-01", "unknown"].entries] == ["NET-01.unknown:host:5555", "NET-01.unknown:host:9000"]
+    assert not host["NET-01", "dynamic"].entries
+    assert host["NET-02", "open"].entries[0] == {
+        "id": "NET-02.open:host:4357", "label": "Port 4357 (Observer)", "accepted": False, "href": "http://192.168.1.10:4357",
+    }
+    facts["accepted"] = ["NET-01.control:host:7777", "NET-01.unknown:host:5555"]
+    marked = {(f.check_id, f.key): f for f in run(facts, rules, Texts("de"), NOW) if f.check_id == "NET-01"}
+    control = marked["NET-01", "control"]
+    assert (control.severity, control.weight, control.affected) == ("info", 0, []) and control.accepted == ["Smart Hub: Port 7777"]
+    assert control.evidence == "Alle Einträge sind als unproblematisch markiert."
+    unknown = marked["NET-01", "unknown"]
+    assert (unknown.severity, unknown.affected, unknown.accepted) == ("medium", ["Port 9000"], ["Port 5555"])
+    assert unknown.evidence.startswith("1 von ")
+    for item in (control.to_dict(), unknown.to_dict()):
+        assert fixes.guide(item, Texts("de"), rules)["title"] == "Offenen Port am Host klären"
+    assert fixes.guide(marked["NET-01", "dynamic"].to_dict(), Texts("de"), rules) is None
 
     host_ports["open"] = [open_ports[0], port(1883, kind="mqtt", mqtt_anonymous=False, label="mqtt")]
     facts = _facts(config, rules, copy.deepcopy(sup), host_ports=host_ports)

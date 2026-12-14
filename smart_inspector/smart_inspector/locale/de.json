@@ -1588,7 +1588,7 @@
     "accept_text": "Angehakte Einträge zählen nicht mehr. Der Bericht führt sie unter „Zählt nicht“ weiter auf. Ohne Haken zählen sie wieder.",
     "accept_save": "Speichern",
     "accept_saved": "Gespeichert. Der Bericht ist neu bewertet.",
-    "accept_needs_scan": "Einzelne Geräte lassen sich nach einer neuen Prüfung als unproblematisch markieren.",
+    "accept_needs_scan": "Einzelne Einträge lassen sich nach einer neuen Prüfung als unproblematisch markieren.",
     "print_hint": "Drucken oder als PDF sichern",
     "score_title": "Security Score",
     "run_from": "Prüfung vom {created}",
@@ -2123,6 +2123,21 @@
         {
           "href": "/config/backup",
           "label": "Backups öffnen"
+        }
+      ]
+    },
+    "FIX-NET-01": {
+      "title": "Offenen Port am Host klären",
+      "keys": ["unknown", "control"],
+      "steps": [
+        "Feststellen, welche App oder welches Programm den Port öffnet.",
+        "Wird der Dienst nicht gebraucht, die App stoppen oder den Port in ihrer Konfiguration schließen.",
+        "Wird er gebraucht, den Zugriff in der App auf einzelne Adressen begrenzen, wenn sie das anbietet."
+      ],
+      "links": [
+        {
+          "href": "/config/apps",
+          "label": "Apps öffnen"
         }
       ]
     },

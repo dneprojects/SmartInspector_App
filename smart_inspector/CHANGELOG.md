@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- Befunde zu offenen Ports und Weboberflächen am Host: einzelne Einträge lassen sich als unproblematisch markieren, mit Anleitung für offene Ports am Host.
+
 ## 0.9.7
 
 - Konto des Herstellers (ACC-09): Stufe Hinweis.
