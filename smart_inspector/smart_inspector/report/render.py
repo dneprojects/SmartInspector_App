@@ -9,6 +9,7 @@ from typing import Any
 from jinja2 import ChainableUndefined, Environment, PackageLoader, select_autoescape
 from markupsafe import Markup
 
+from .. import oui
 from ..const import EFFORTS, SCHEMA_VERSION, SEVERITIES, SIDES
 from ..i18n import Texts
 from ..model.finding import Finding
@@ -98,6 +99,8 @@ def render_html(
         own = [f for f in findings if mine(f)]
         marked = [f for f in open_findings if mine(f)]
         checks = {status: len({f["check_id"] for f in own if f["status"] == status}) for status in ("ok", "finding", "not_checked")}
+        stated = len({f["check_id"] for f in own if f["status"] == "ok" and f["key"] == "attested"})
+        checks["ok"] -= stated  # not measured
         lines = [
             texts.t(
                 "ui.sum_findings",
@@ -112,6 +115,8 @@ def render_html(
         total = summary["checks_total"] if side is None else len({f["check_id"] for f in own})
         if side != "" or checks["not_checked"]:
             lines.append(texts.t("ui.sum_not_checked", n=checks["not_checked"], total=total))
+        if stated:
+            lines.append(texts.t("ui.sum_attested", n=stated))
         return {
             "lines": lines,
             "accepted": sum(len(f.get("accepted") or []) for f in open_all if mine(f)),
@@ -160,7 +165,8 @@ def render_html(
         open_findings=open_findings,
         notes=notes,
         measures=[(effort, items) for effort, items in measures if items],
-        passed=[f for f in findings if f["status"] == "ok"],
+        passed=[f for f in findings if f["status"] == "ok" and f["key"] != "attested"],
+        attested=[f for f in findings if f["status"] == "ok" and f["key"] == "attested"],
         not_checked=[f for f in findings if f["status"] == "not_checked"],
         not_applicable=[f for f in findings if f["status"] == "not_applicable"],
         limits=limits,
@@ -168,6 +174,7 @@ def render_html(
         method_lines=method_lines,
         mappings=mappings,
         names=names,
+        vendor=oui.vendor,
         actions=actions or {},
         fixed_count=sum(1 for f in open_all if f.get("fixed")),
         day=lambda iso: f"{iso[8:10]}.{iso[5:7]}.{iso[0:4]}",

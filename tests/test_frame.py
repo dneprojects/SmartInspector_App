@@ -195,7 +195,7 @@ def test_settings_page_is_built_from_the_shared_components():
     assert text.count('<details class="hb-card" name="settings" id="') == 7 and "<section" not in text and " open" not in text
     assert text.count("<summary>") == 7 and text.count("</details>") == 7
     assert text.count('<div class="hb-form hb-wide">') == 3 and text.count('<div class="hb-form">') == 1
-    assert text.count('<label class="hb-option"><input type="checkbox"') == 7 and '<dl class="hb-kv">' in text
+    assert text.count('<label class="hb-option"><input type="checkbox"') == 8 and '<dl class="hb-kv">' in text
     # every field of a form row has its label
     for field in re.findall(r'<(?:select|input) id="([^"]+)"', text):
         assert f'<label for="{field}">' in text, field
@@ -293,7 +293,7 @@ def test_report_page_is_built_from_the_shared_components():
     assert '<div class="verdict" data-help="gesamtwert">' in report
     # one line above the content; versions and scope stand with the method; ids use the shared cell
     assert report.count('class="hb-lead"') == 2 and "scanner_version" not in report[: report.index("<details")]
-    assert report.count('<td class="hb-id">') == 5 and 'class="id"' not in report
+    assert report.count('<td class="hb-id">') == 6 and 'class="id"' not in report
     assert '<div class="hb-note hb-warn">{{ t("ui.fixed_note", n=fixed_count) }}</div>' in report
 
 

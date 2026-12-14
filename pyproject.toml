@@ -20,7 +20,7 @@ where = ["smart_inspector"]
 include = ["smart_inspector*"]
 
 [tool.setuptools.package-data]
-smart_inspector = ["locale/*.json", "rules_data/*.json", "keys/*.pem", "model/schema/*.json", "report/templates/*", "report/static/*", "web/templates/*", "web/static/*"]
+smart_inspector = ["locale/*.json", "rules_data/*.json", "oui_data/*.gz", "keys/*.pem", "model/schema/*.json", "report/templates/*", "report/static/*", "web/templates/*", "web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

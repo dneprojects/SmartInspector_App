@@ -17,6 +17,7 @@ from . import auto
 _LOGGER = logging.getLogger(__name__)
 _MAX_LINES = 8  # events named in the notification
 _MAX_NAMES = 16  # new devices a run asks the name of
+_ROUTER_PAUSE = timedelta(hours=1)  # between two runs that ask the router for names
 
 
 async def run(sc: dict[str, Any], now: datetime, *, full: bool) -> list[dict[str, Any]]:
@@ -50,7 +51,7 @@ async def _take(sc: dict[str, Any], state: dict[str, Any], facts: dict[str, Any]
     arp = await asyncio.to_thread(sc["arp_reader"]) if sc["supervisor"] is not None else None
     seen = watch.snapshot(facts, arp, state["salt"], sc["rules"]["thresholds"]["dynamic_port_min"])
     del facts
-    await _name_new(sc, state, seen)
+    await _name_new(sc, state, seen, now, ask_router=not full)
     events = watch.compare(state, seen, sc["rules"], now)
     state["last_quick"] = now.isoformat(timespec="seconds")
     if full:
@@ -63,8 +64,11 @@ async def _take(sc: dict[str, Any], state: dict[str, Any], facts: dict[str, Any]
     return added
 
 
-async def _name_new(sc: dict[str, Any], state: dict[str, Any], seen: dict[str, Any]) -> None:
-    """Devices not known yet and without a name: ask the name service of the home network."""
+async def _name_new(sc: dict[str, Any], state: dict[str, Any], seen: dict[str, Any], now: datetime, *, ask_router: bool) -> None:
+    """Devices not known yet and without a name: ask the router, then the name service of the home network.
+
+    ask_router: the run has not read the router's list itself. The router is asked once an hour at most.
+    """
     known = (state.get("known") or {}).get("devices")
     if known is None or not seen.get("devices"):
         return
@@ -72,8 +76,16 @@ async def _name_new(sc: dict[str, Any], state: dict[str, Any], seen: dict[str, A
     todo = [item for key, item in seen["devices"].items() if key not in known and key not in kept and not item["name"]][:_MAX_NAMES]
     if not todo:
         return
-    found = await asyncio.gather(*(sc["name_reader"](item["ip"]) for item in todo))
     short = sc["settings"].load()["scope"]["anonymize"]
+    last = sc.get("router_names_at")
+    if ask_router and state["settings"]["router"] and sc.get("router_names") and (last is None or now - last >= _ROUTER_PAUSE):
+        sc["router_names_at"] = now
+        listed = await sc["router_names"]()
+        for item in todo:
+            if listed.get(item["ip"]):
+                item["name"] = mask_name(listed[item["ip"]]) if short else listed[item["ip"]]
+        todo = [item for item in todo if not item["name"]]
+    found = await asyncio.gather(*(sc["name_reader"](item["ip"]) for item in todo))
     for item, name in zip(todo, found):
         if name:
             item["name"] = mask_name(name) if short else name

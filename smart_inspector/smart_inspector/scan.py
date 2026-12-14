@@ -38,6 +38,7 @@ class ScanOptions:
     router: bool = False  # explicit consent per run
     online: bool = False  # add-on option online_checks
     accepted: list[str] = field(default_factory=list)  # entries of findings the user marked as harmless
+    attested: dict[str, str] = field(default_factory=dict)  # what the user states about the system: key -> day of the statement
     # test hooks: fixed network instead of the Supervisor's answer
     network: dict[str, Any] | None = None
     host_port_list: list[int] | None = None
@@ -70,6 +71,8 @@ async def run_scan(
         collect, config_dir, rules, now=now, answers=options.answers, anonymize=options.anonymize
     )
     facts["accepted"] = sorted(set(options.accepted))
+    if options.attested:
+        facts["attested"] = dict(options.attested)
     sources = set(facts["sources"])
     reasons = {name: "offline" for name in _OPTIONAL_SOURCES}
     reasons["online"] = "option_off"

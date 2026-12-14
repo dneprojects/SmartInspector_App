@@ -167,12 +167,17 @@ def lan_web_without_login(ctx: Ctx) -> list[Finding]:
     return results or [ctx.ok("LAN-02", n=pages)]
 
 
-_NEEDS_PROOF = {"ebus", "habitron"}  # other services use these ports too
+NEEDS_PROOF = {"ebus", "habitron"}  # other services use these ports too
+
+
+def shown(info: dict[str, Any] | None, port: dict[str, Any], name: str) -> bool:
+    """The scan heard the protocol, or Home Assistant has the device set up as such."""
+    return port["kind"] == name or any(name in domain for domain in (info or {}).get("domains") or [])
 
 
 def _proven(ctx: Ctx, host: dict[str, Any], port: dict[str, Any], name: str) -> bool:
-    """The scan heard the protocol, or Home Assistant has the device set up as such."""
-    return port["kind"] == name or any(name in domain for domain in (ctx.ha.get(host["ip"]) or {}).get("domains") or [])
+    """Shown by this scan, or by one of the last weeks."""
+    return shown(ctx.ha.get(host["ip"]), port, name) or port.get("remembered") is True
 
 
 @rule("LAN-03")
@@ -190,7 +195,7 @@ def lan_control_ports(ctx: Ctx) -> list[Finding]:
         for port in host["ports"]:
             for key, table in tables.items():
                 if port["port"] in table:
-                    if table[port["port"]] in _NEEDS_PROOF and not _proven(ctx, host, port, table[port["port"]]):
+                    if table[port["port"]] in NEEDS_PROOF and not _proven(ctx, host, port, table[port["port"]]):
                         continue
                     target = "fieldbus" if key == "control" and port["port"] in lower else key
                     hits[target].append((host, port, ctx.texts.t(f"ports.{table[port['port']]}")))
@@ -242,13 +247,22 @@ def _mapping_key(mapping: dict[str, Any]) -> tuple[Any, ...]:
     return mapping["protocol"], mapping["external_port"], mapping["internal_client"], mapping["internal_port"]
 
 
+def _stated(ctx: Ctx, check_id: str) -> Finding | None:
+    """The user's statement that a firewall managed by others forwards nothing. It stands in where the router cannot be read."""
+    day = str((ctx.facts.get("attested") or {}).get("firewall") or "")
+    if not day:
+        return None
+    date = ".".join(reversed(day.split("-")))
+    return Finding(check_id=check_id, status="ok", key="attested", evidence=ctx.texts.t("ui.attested_firewall", date=date))
+
+
 @rule("RTR-01")
 def router_upnp(ctx: Ctx) -> list[Finding]:
     igd = (ctx.facts.get("router") or {}).get("igd")
     if igd is None:
-        return [ctx.not_checked("RTR-01", "needs_router")]
+        return [_stated(ctx, "RTR-01") or ctx.not_checked("RTR-01", "needs_router")]
     if igd["mappings"] is None:
-        return [ctx.not_checked("RTR-01", "igd_error" if igd["found"] else "no_igd")]
+        return [_stated(ctx, "RTR-01") or ctx.not_checked("RTR-01", "igd_error" if igd["found"] else "no_igd")]
     mappings = _mappings(ctx, "igd")
     if (ctx.facts["router"] or {}).get("tr064"):
         # the login query lists the same entries; judge them once, under RTR-02
@@ -264,5 +278,5 @@ def router_upnp(ctx: Ctx) -> list[Finding]:
 def router_tr064(ctx: Ctx) -> list[Finding]:
     data = (ctx.facts.get("router") or {}).get("tr064")
     if data is None:
-        return [ctx.not_checked("RTR-02", "needs_tr064")]
+        return [_stated(ctx, "RTR-02") or ctx.not_checked("RTR-02", "needs_tr064")]
     return _judge_mappings(ctx, "RTR-02", _mappings(ctx, "tr064"), model=data["model"] or "Router", n=len(data["mappings"]))

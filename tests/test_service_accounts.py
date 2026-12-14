@@ -36,12 +36,11 @@ def test_vendor_account_is_rated_on_its_own(config, scan):
     _add(config, _user(VENDOR, "habitron_admin", admin=True))
     _mfa(config, *HUMANS)
     result = scan(config)
-    assert result.keys("ACC-09") == {"remote": "critical"}
+    assert result.keys("ACC-09") == {"remote": "info"}
     assert result.of("ACC-09")[0].affected == ["habitron_admin"]
     assert result.status("ACC-01") == "ok"  # counted once
-    # without remote access the password is reachable from the home network only
     edit_store(config, "cloud", lambda d: d.update(remote_enabled=False))
-    assert scan(config).keys("ACC-09") == {"remote": "high"}
+    assert scan(config).keys("ACC-09") == {"remote": "info"}
 
 
 def test_vendor_account_with_second_factor_or_local_only_is_fine(config, scan):

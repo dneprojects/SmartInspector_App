@@ -27,6 +27,7 @@ from ..collectors.router import RouterError, collect_tr064
 from ..collectors.supervisor import SupervisorClient, own_ingress_port
 from ..collectors.supervisor import gateway as router_address
 from ..const import VERSION
+from ..proven import Proven
 from ..i18n import Texts
 from ..notify import CoreNotifier, NotifyError
 from ..redact import RedactFilter, redact
@@ -80,6 +81,7 @@ _EMBED_CSS = """<style>@media screen {
 body.hb.si-report .hb-content { max-width: none; padding: 0 2px var(--hb-s2); }
 }</style>"""
 SCOPE_KEYS = ("lan", "router", "anonymize")
+ATTEST_KEYS = ("firewall",)  # statements of the user that stand in for a check
 MARKABLE = ("LAN-02", "LAN-03", "LAN-05")  # findings whose devices the user can mark as harmless
 
 
@@ -105,11 +107,25 @@ class Settings:
         except ValueError:
             answers = normalize_answers(None)
         scope = doc.get("scope") if isinstance(doc.get("scope"), dict) else {}
-        return {"answers": answers, "scope": {key: scope.get(key) is True for key in SCOPE_KEYS}, "auto": auto.normalize(doc.get("auto"))}
+        stated = doc.get("attest") if isinstance(doc.get("attest"), dict) else {}
+        return {
+            "answers": answers,
+            "scope": {key: scope.get(key) is True for key in SCOPE_KEYS},
+            "auto": auto.normalize(doc.get("auto")),
+            "attest": {key: stated[key] if isinstance(stated.get(key), str) and stated[key] else None for key in ATTEST_KEYS},
+        }
 
     def save(self, answers: dict[str, str], scope: dict[str, bool], daily: dict[str, Any] | None = None) -> None:
+        self._write({"answers": answers, "scope": {key: bool(scope.get(key)) for key in SCOPE_KEYS}, "auto": auto.normalize(daily), "attest": self.load()["attest"]})
+
+    def attest(self, key: str, on: bool, now: datetime) -> None:
+        """Keep or drop a statement of the user. The day of the statement stays while it stands."""
+        doc = self.load()
+        doc["attest"][key] = (doc["attest"][key] or now.date().isoformat()) if on else None
+        self._write(doc)
+
+    def _write(self, doc: dict[str, Any]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        doc = {"answers": answers, "scope": {key: bool(scope.get(key)) for key in SCOPE_KEYS}, "auto": auto.normalize(daily)}
         self.path.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
 
 
@@ -298,6 +314,16 @@ async def _router_target(sc: dict[str, Any]) -> tuple[str, int | None] | None:
     async with sc["supervisor"]() as client:
         host = await router_address(client)
     return (host, None) if host else None
+
+
+async def _router_names(sc: dict[str, Any]) -> dict[str, str]:
+    """Address -> name as the router lists its devices. Empty without a stored login or without an answer."""
+    try:
+        data = await _query_router(sc, await _router_target(sc))
+    except RouterError as err:
+        _LOGGER.info("router gave no names: %s", err)
+        return {}
+    return {str(h["ip"]): str(h["name"]) for h in data.get("hosts") or [] if h.get("ip") and h.get("name")}
 
 
 async def _query_router(sc: dict[str, Any], target: tuple[str, int | None] | None) -> dict[str, Any]:
@@ -510,10 +536,13 @@ async def settings_router(request: web.Request) -> web.Response:
     if action == "clear":
         await asyncio.to_thread(vault.clear)
         raise web.HTTPSeeOther("../settings?msg=router_cleared#router")
+    await asyncio.to_thread(sc["settings"].attest, "firewall", form.get("attest_firewall") == "1", datetime.now().astimezone())
     user, secret = str(form.get("user", "")).strip()[:128], str(form.get("secret", ""))[:256]
     if not secret:  # an empty field keeps the stored password
         stored = await asyncio.to_thread(vault.load)
         if stored is None:
+            if action == "save" and not user:  # only the statement below the login was changed
+                raise web.HTTPSeeOther("../settings?msg=router_saved#router")
             if as_json and action == "test":
                 return web.json_response({"ok": False, "text": texts.t("web.err_router_empty"), "detail": ""})
             raise web.HTTPSeeOther("../settings?msg=err_router_empty#router")
@@ -626,6 +655,7 @@ async def _launch(app: web.Application, *, daily: bool = False) -> None:
         router=in_addon and settings["scope"]["router"],
         online=bool(sc["read_options"]().get("online_checks")),
         accepted=await asyncio.to_thread(sc["accepted"].tokens),
+        attested={key: day for key, day in settings["attest"].items() if day},
     )
     if options.router:
         options.router_login = await asyncio.to_thread(sc["router_login"].load)
@@ -650,6 +680,7 @@ async def _run_scan(app: web.Application, options: ScanOptions, *, daily: bool =
             supervisor=sc["supervisor"]() if sc["supervisor"] else None,
             progress=state.progress,
         )
+        await asyncio.to_thread(sc["proven"].apply, facts, sc["rules"], now)
         _, report, _ = await asyncio.to_thread(evaluate, facts, sc["rules"], sc["texts"], now)
         report_id = now.strftime("%Y%m%d-%H%M%S")
         before = await asyncio.to_thread(_last_score, sc["store"]) if daily else None
@@ -1145,11 +1176,13 @@ def create_app(
         "router_errors": {},  # report id -> (reason, detail) of the last failed router query
         "router_test": None,  # result of the test in the settings
         "watch": watch.Watch(data_dir),
+        "proven": Proven(data_dir),
         "watch_lock": asyncio.Lock(),
         "notifier": notifier,
         "arp_reader": arp_reader,
         "name_reader": name_reader,
     }
+    app[APP]["router_names"] = lambda: _router_names(app[APP])
     app[APP]["store"].drop_stored_pages()
     app[APP]["fixlog"].keep(set(app[APP]["store"].ids()))
     app[APP]["watch_dropped"] = app[APP]["watch"].drop_dynamic(app[APP]["rules"]["thresholds"]["dynamic_port_min"])

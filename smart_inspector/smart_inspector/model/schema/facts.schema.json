@@ -587,7 +587,8 @@
                     "port": {"type": "integer"},
                     "kind": {"type": "string"},
                     "http": {"$ref": "#/$defs/http_probe"},
-                    "mqtt_anonymous": {"type": ["boolean", "null"]}
+                    "mqtt_anonymous": {"type": ["boolean", "null"]},
+                    "remembered": {"type": "boolean"}
                   }
                 }
               }
@@ -635,6 +636,7 @@
     },
     "supervisor_status": {"type": "object", "additionalProperties": {"enum": ["ok", "error"]}},
     "questionnaire": {"$ref": "#/$defs/questionnaire"},
+    "attested": {"type": "object", "additionalProperties": {"type": "string"}},
     "storage_status": {"type": "object", "additionalProperties": {"enum": ["ok", "missing", "error"]}},
     "not_available": {
       "type": "array",

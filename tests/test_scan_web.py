@@ -6,6 +6,7 @@ import asyncio
 import copy
 import json
 import re
+from datetime import timedelta
 from importlib import resources
 
 import jsonschema
@@ -29,6 +30,7 @@ from fakes import (
 from smart_inspector.collectors import collect
 from smart_inspector.collectors.supervisor import SupervisorClient
 from smart_inspector.i18n import Texts
+from smart_inspector.report.render import render_html
 from smart_inspector.rules import entry_tokens, run
 from smart_inspector.scan import ScanOptions, add_tr064, evaluate, run_scan
 from smart_inspector.scoring import deduction
@@ -330,6 +332,7 @@ def test_ui_offline_run(config, tmp_path):
             assert json.loads((tmp_path / "data" / "settings.json").read_text(encoding="utf-8")) == {
                 "answers": {"third_parties": "yes", "indoor_cameras": "unknown", "remote_access": "unknown", "shared_network": "unknown", "audience": "owner"},
                 "scope": {"lan": False, "router": False, "anonymize": True},
+                "attest": {"firewall": None},
                 "auto": {"on": False, "hour": 3},
             }
             assert "1 von 4 Fragen beantwortet" in await (await client.get("/")).text()
@@ -490,6 +493,23 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             assert cleared.headers["Location"] == "../settings?msg=router_cleared#router" and not list(private.iterdir())
             assert "Keine Zugangsdaten gespeichert" in await (await client.get("/settings")).text()
 
+            # the statement about the firewall is saved without a login and stands in for the router query
+            box = '<input type="checkbox" name="attest_firewall" value="1"'
+            page = await (await client.get("/settings")).text()
+            assert box + "><strong>Firewall wird extern verwaltet</strong><span>Keine Portfreigaben von außen.</span>" in page
+            stated = await client.post("/settings/router", data={**token, "do": "save", "user": "", "attest_firewall": "1"}, allow_redirects=False)
+            assert stated.headers["Location"] == "../settings?msg=router_saved#router" and not list(private.iterdir())
+            day = client.app[APP]["settings"].load()["attest"]["firewall"]
+            assert day and box + " checked>" in await (await client.get("/settings")).text()
+            await client.post("/settings", data={**token, "third_parties": "no"}, allow_redirects=False)
+            assert client.app[APP]["settings"].load()["attest"] == {"firewall": day}  # the other settings leave it alone
+            await client.post("/scan", data=token, allow_redirects=False)
+            status = await _wait_done(client)
+            doc = json.loads(await (await client.get(f"/download/{status['report_id']}/json")).text())
+            assert {f["check_id"]: f["key"] for f in doc["findings"]}["RTR-02"] == "attested"
+            await client.post("/settings/router", data={**token, "do": "save", "user": ""}, allow_redirects=False)
+            assert client.app[APP]["settings"].load()["attest"] == {"firewall": None}
+
     asyncio.run(go())
 
 
@@ -627,6 +647,53 @@ def test_addresses_are_checked_against_home_assistant(tmp_path):
     tv = {"domains": ["samsungtv"], "entities": ["media_player", "remote"]}
     assert by_ip == {"10.0.0.5": tv, "10.0.0.6": tv, "10.0.0.7": {"domains": ["ebus_bridge"], "entities": ["climate"]}}
     assert by_mac == {"aa:bb:cc:00:00:05": tv}
+
+
+def test_a_stated_firewall_stands_in_where_the_router_cannot_be_read(config, rules):
+    texts = Texts("de")
+    facts = _network_facts(config, rules)
+    facts["attested"] = {"firewall": "2026-12-14"}
+    jsonschema.validate(facts, _schema("facts.schema.json"))
+    measured = run(facts, rules, texts, NOW)
+    assert "attested" not in [f.key for f in measured if f.check_id == "RTR-01"]  # the router answered: its list counts
+    stated = next(f for f in measured if f.check_id == "RTR-02")
+    assert (stated.status, stated.key) == ("ok", "attested")
+    assert stated.evidence == "Firewall wird extern verwaltet, keine Portfreigaben von außen. Angabe vom 14.12.2026."
+    for router in (None, {"igd": {"found": False, "model": None, "mappings": None}, "tr064": None}):
+        facts["router"] = router
+        keys = {f.check_id: (f.status, f.key) for f in run(facts, rules, texts, NOW) if f.check_id in ("RTR-01", "RTR-02")}
+        assert keys == {"RTR-01": ("ok", "attested"), "RTR-02": ("ok", "attested")}
+    _, report, _ = evaluate(facts, rules, texts, NOW)
+    page = render_html(report, facts, texts)
+    assert "<summary>Vom Betreiber bestätigt (2)</summary>" in page and "2 Punkte gelten nach Angabe des Betreibers als bestanden." in page
+    assert '<td class="hb-id">RTR-01</td><td>Portfreigaben am Router (UPnP)</td><td>Firewall wird extern verwaltet' in page
+    del facts["attested"]
+    facts["router"] = None
+    keys = {f.check_id: f.key for f in run(facts, rules, texts, NOW) if f.check_id in ("RTR-01", "RTR-02")}
+    assert keys == {"RTR-01": "needs_router", "RTR-02": "needs_tr064"}
+    _, report, _ = evaluate(facts, rules, texts, NOW)
+    assert "Vom Betreiber bestätigt" not in render_html(report, facts, texts)
+
+
+def test_a_device_once_shown_as_ebus_keeps_counting(config, rules, tmp_path):
+    from smart_inspector.proven import KEEP_DAYS, Proven
+
+    store = Proven(tmp_path)
+    texts = Texts("de")
+
+    def check(kind, day, ip="192.168.1.70"):
+        facts = _network_facts(config, rules)
+        facts["lan"]["hosts"] = [_lan_host(ip, [(9999, {"kind": kind})]), _lan_host("192.168.1.71", [(9999, {})], name="Samsung")]
+        store.apply(facts, rules, NOW + timedelta(days=day))
+        jsonschema.validate(facts, _schema("facts.schema.json"))
+        return [f.affected for f in run(facts, rules, texts, NOW) if f.check_id == "LAN-03" and f.key == "control"]
+
+    assert check("tcp", 0) == [] and not store.path.exists()  # never shown: the port alone proves nothing
+    assert check("ebus", 1) == [["192.168.1.70:9999 (eBUS)"]]
+    assert check("tcp", 2) == [["192.168.1.70:9999 (eBUS)"]]  # silent now, shown before
+    assert check("tcp", 2, ip="192.168.1.72") == []  # another address was never shown
+    assert check("tcp", 1 + KEEP_DAYS) == [["192.168.1.70:9999 (eBUS)"]]
+    assert check("tcp", 2 + KEEP_DAYS) == [] and store.load() == {}
 
 
 def test_kind_of_device_enters_the_rating(config, rules):

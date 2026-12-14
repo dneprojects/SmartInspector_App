@@ -146,6 +146,59 @@ def test_dynamic_host_ports_are_left_out(config, rules, tmp_path):
     assert watch.Watch(tmp_path / "empty").drop_dynamic(floor) is False and not (tmp_path / "empty").exists()
 
 
+def test_a_new_device_gets_its_name_from_the_router_first():
+    class Flags:
+        def load(self):
+            return {"scope": {"anonymize": False}}
+
+    asked: list[str] = []
+
+    async def listed():
+        asked.append("router")
+        return {"192.168.1.20": "kamera-garten"}
+
+    async def name_of(ip):
+        asked.append(ip)
+        return {"192.168.1.21": "tablet"}.get(ip)
+
+    def seen():
+        return {"devices": {key: {"ip": f"192.168.1.{key}", "name": ""} for key in ("20", "21", "22")}}
+
+    async def go():
+        sc = {"settings": Flags(), "router_names": listed, "name_reader": name_of}
+        state = {"known": {"devices": {}}, "names": {}, "settings": {"router": True}}
+        first = seen()
+        await watcher._name_new(sc, state, first, NOW, ask_router=True)
+        assert [d["name"] for d in first["devices"].values()] == ["kamera-garten", "tablet", ""]
+        assert asked == ["router", "192.168.1.21", "192.168.1.22"]
+        # the router is not asked again within the hour, nor by a round, nor with the setting off
+        for later, flag, on in ((timedelta(minutes=15), True, True), (timedelta(hours=2), False, True), (timedelta(hours=2), True, False)):
+            asked.clear()
+            state["settings"]["router"] = on
+            await watcher._name_new(sc, state, seen(), NOW + later, ask_router=flag)
+            assert "router" not in asked and len(asked) == 3
+        asked.clear()
+        state["settings"]["router"] = True
+        await watcher._name_new(sc, state, seen(), NOW + timedelta(hours=2), ask_router=True)
+        assert asked[0] == "router"
+
+    asyncio.run(go())
+
+
+def test_vendor_names_stand_for_identifiers():
+    from smart_inspector import oui
+
+    assert oui.vendor("b8:27:eb") == oui.vendor("B827EB112233") == "Raspberry Pi Foundation"
+    assert oui.vendor("02:27:eb") is None and oui.vendor("ff:ff:ff") is None and oui.vendor("b8:27") is None and oui.vendor(None) is None
+    texts = Texts("de")
+    known = {"kind": "device_new", "level": "info", "params": {"ip": "192.168.1.64", "name": "", "oui": "b8:27:eb"}}
+    assert watch.text(texts, known) == "Neues Gerät im Heimnetz: 192.168.1.64 (Raspberry Pi Foundation)"
+    assert watch.details(texts, known) == [("Adresse", "192.168.1.64"), ("Hersteller", "Raspberry Pi Foundation"), ("Hersteller-Kennung", "b8:27:eb")]
+    unknown = {"kind": "device_new", "level": "info", "params": {"ip": "192.168.1.65", "name": "", "oui": "ff:ff:ff"}}
+    assert watch.text(texts, unknown) == "Neues Gerät im Heimnetz: 192.168.1.65 (ff:ff:ff)"
+    assert ("Hersteller", "Raspberry Pi Foundation") not in watch.details(texts, unknown) and len(watch.details(texts, unknown)) == 2
+
+
 def test_a_part_that_was_not_read_keeps_its_state(config, rules):
     state: dict = {}
     facts = _facts(config, rules)

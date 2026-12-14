@@ -81,6 +81,7 @@
       <label for="router-secret">{{ t("web.tr064_secret") }}</label>
       <div><input id="router-secret" type="password" name="secret" maxlength="256" autocomplete="new-password"{% if router_login %} placeholder="{{ t("web.router_login_keep") }}"{% endif %}></div>
     </div>
+    <label class="hb-option"><input type="checkbox" name="attest_firewall" value="1"{{ " checked" if settings.attest.firewall }}><strong>{{ t("web.attest_firewall") }}</strong><span>{{ t("web.attest_firewall_text") }}</span></label>
     <div class="hb-buttons"><button type="submit" name="do" value="save" class="hb-btn" data-hb-save>{{ t("web.router_login_save") }}</button>
       <button type="submit" name="do" value="test" class="hb-btn" data-hb-busy="{{ t("web.router_test_title") }}" data-hb-busy-text="{{ t("web.router_test_run") }}" data-hb-busy-hash="router">{{ t("web.router_login_test") }}</button>
       {% if router_login %}<button type="submit" name="do" value="clear" class="hb-btn hb-danger" data-hb-ask="clear-ask">{{ t("web.router_login_clear") }}</button>{% endif %}</div>

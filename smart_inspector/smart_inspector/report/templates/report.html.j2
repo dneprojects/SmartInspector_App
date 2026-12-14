@@ -140,6 +140,21 @@
 </details>
 {% endif %}
 
+{% if attested %}
+<details class="hb-card">
+  <summary>{{ t("ui.attested") }} ({{ attested|length }})</summary>
+  <p class="hb-sub">{{ t("ui.attested_intro") }}</p>
+  <div class="hb-tablewrap">
+  <table class="hb-table hb-roomy">
+    <thead><tr><th>ID</th><th>{{ t("ui.check") }}</th><th>{{ t("ui.statement") }}</th></tr></thead>
+    <tbody>
+    {% for f in attested %}<tr><td class="hb-id">{{ f.check_id }}</td><td>{{ check_name(f.check_id) }}</td><td>{{ f.evidence }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+
 <details class="hb-card">
   <summary>{{ t("ui.not_checked") }} ({{ not_checked|length }})</summary>
   <p class="hb-sub">{{ t("ui.not_checked_intro") }}</p>
@@ -280,13 +295,13 @@
     {% if facts.lan.hosts %}
     <div class="hb-tablewrap">
     <table class="hb-table hb-roomy" data-hb-sort="si-lan">
-      <thead><tr><th>{{ t("ui.address") }}</th><th>{{ t("ui.name") }}</th><th>{{ t("ui.vendor_id") }}</th><th>{{ t("ui.known") }}</th><th>{{ t("ui.open_ports") }}</th></tr></thead>
+      <thead><tr><th>{{ t("ui.address") }}</th><th>{{ t("ui.name") }}</th><th>{{ t("ui.manufacturer") }}</th><th>{{ t("ui.known") }}</th><th>{{ t("ui.open_ports") }}</th></tr></thead>
       <tbody>
       {% for h in facts.lan.hosts %}
       <tr>
         <td>{{ h.ip }}</td>
         <td>{{ t("ui.gateway") if h.is_gateway else (names.get(h.ip) or h.name or "") }}</td>
-        <td>{{ h.mac_oui or "" }}</td>
+        <td{% if h.mac_oui %} title="{{ t("ui.vendor_id") }} {{ h.mac_oui }}"{% endif %}>{{ vendor(h.mac_oui) or h.mac_oui or "" }}</td>
         <td>{{ yn(h.known) }}{% if h.domains %} ({{ h.domains|join(", ") }}){% endif %}</td>
         <td>{% for p in h.ports %}{{ p.port }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
       </tr>

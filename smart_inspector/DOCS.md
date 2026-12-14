@@ -169,11 +169,14 @@ Der Bericht besteht aus Abschnitten. Ein Klick auf die Überschrift klappt einen
 | Hinweise | Auffälligkeiten ohne Abzug |
 | Maßnahmen | alles zum Abhaken: sofort, diese Woche, dieses Quartal |
 | Ohne Befund | geprüfte Punkte, die in Ordnung sind |
+| Vom Betreiber bestätigt | Punkte, die nach einer Angabe in den Einstellungen als bestanden gelten, siehe [Firewall wird extern verwaltet](#router-zugang) |
 | Nicht geprüft | Punkte, die nicht bewertet wurden, mit Grund |
 | Inventar | Konten, Integrationen, Geräte, Apps, Ports, Heimnetz, Portfreigaben |
 | Methodik und Grenzen | Stand von Programm und Regelwerk, Umfang, was die Prüfungen nicht erkennen |
 
 Im Inventar lassen sich die Tabellen Konten, Geräte, Apps und Geräte im Heimnetz sortieren: Ein Klick auf eine Spaltenüberschrift (oder Enter) sortiert, ein zweiter dreht die Reihenfolge um. Das geht nur in der App, nicht in der heruntergeladenen HTML-Datei.
+
+In der Tabelle Geräte im Heimnetz steht der Hersteller. Die App nimmt ihn aus einer Liste, die sie mitbringt (das öffentliche Verzeichnis der IEEE), ohne Abruf im Internet. Fehlt er dort, steht die Hersteller-Kennung.
 
 ### Ein Befund
 
@@ -291,11 +294,11 @@ Der Wächter meldet, was an der Anlage neu ist, auch zwischen zwei Prüfungen. E
 | einmal je Nacht, zwischen 2 und 5 Uhr | offene Ports am Home-Assistant-Gerät; fällt die [automatische Prüfung](#automatische-pruefung) in diese Zeit, wartet der Wächter auf sie |
 | nachts, mit Zustimmung | Geräte im Heimnetz und ihre Dienste; Portfreigaben am Router, mit Router-Zugang auch dessen Geräteliste |
 
-Gemeldet wird zum Beispiel ein neues Konto, ein neuer Administrator, ein entfernter zweiter Faktor, ein neues Token, eine neue App oder eine App mit mehr Rechten, ein abgeschalteter Schutzmodus, ein neues Gerät, ein neuer offener Port oder eine neue Portfreigabe. Ein neues Gerät meldet er erst, wenn es beim nächsten Lauf noch da ist. Die Ports eines neuen Geräts merkt er sich ohne eigene Meldung; erst ein Port, der später dazukommt, wird gemeldet. Wechselnde Ports ab 32768 am Home-Assistant-Gerät, die zu keinem bekannten Dienst und keiner App gehören, meldet er nicht; der Bericht führt sie als Hinweis „Wechselnde Ports am Host offen“.
+Gemeldet wird zum Beispiel ein neues Konto, ein neuer Administrator, ein entfernter zweiter Faktor, ein neues Token, eine neue App oder eine App mit mehr Rechten, ein abgeschalteter Schutzmodus, ein neues Gerät, ein neuer offener Port oder eine neue Portfreigabe. Ein neues Gerät meldet er erst, wenn es beim nächsten Lauf noch da ist. Fehlt der Name eines neuen Geräts, fragt er auch tagsüber den Router danach, höchstens einmal je Stunde; das geht nur mit **Router einbeziehen** und [Router-Zugang](#router-zugang). Die Ports eines neuen Geräts merkt er sich ohne eigene Meldung; erst ein Port, der später dazukommt, wird gemeldet. Wechselnde Ports ab 32768 am Home-Assistant-Gerät, die zu keinem bekannten Dienst und keiner App gehören, meldet er nicht; der Bericht führt sie als Hinweis „Wechselnde Ports am Host offen“.
 
 ### Meldungen
 
-Die Tabelle zeigt je Meldung einen Farbpunkt für die [Stufe](#schweregrade), die Zeit und den Text. Ein Klick auf eine Meldung öffnet ihre Karte unter **Details**. Kennen Router oder Heimnetz den Namen eines Geräts, nennt die Meldung ihn, etwa „Neues Gerät im Heimnetz: tv-wohnzimmer“. Sonst stehen dort Adresse und Hersteller-Kennung; die Karte zeigt alle drei.
+Die Tabelle zeigt je Meldung einen Farbpunkt für die [Stufe](#schweregrade), die Zeit und den Text. Ein Klick auf eine Meldung öffnet ihre Karte unter **Details**. Kennen Router oder Heimnetz den Namen eines Geräts, nennt die Meldung ihn, etwa „Neues Gerät im Heimnetz: tv-wohnzimmer“. Sonst stehen dort Adresse und Hersteller, etwa „Neues Gerät im Heimnetz: 192.168.1.64 (Samsung Electronics Co.,Ltd)“. Den Hersteller nimmt die App aus einer Liste, die sie mitbringt, ohne Abruf im Internet; fehlt er dort, steht die Hersteller-Kennung. Die Karte zeigt Name, Adresse, Hersteller und Hersteller-Kennung.
 
 1. Meldung prüfen. War die Änderung gewollt, bei **Bekannt** einen Haken setzen.
 2. **Speichern** drücken. → Die Meldung wandert nach „Als bekannt markiert“.
@@ -362,9 +365,11 @@ Mit Benutzername und Kennwort der Fritz!Box liest die App alle Portfreigaben und
 
 1. An der Fritz!Box „Zugriff für Anwendungen zulassen“ einschalten.
 2. Benutzername und Kennwort eintragen. Verlangt die Fritz!Box nur ein Kennwort, bleibt der Benutzername leer.
-3. **Speichern und testen** drücken. → Ein Dialog zeigt, ob der Zugriff klappt, sonst den Grund.
+3. **Speichern und testen** drücken. → Ein Dialog zeigt, ob der Zugriff klappt, sonst den Grund. **Speichern** sichert nur, ohne Test.
 
 Die Zugangsdaten liegen verschlüsselt auf dem Gerät und gehen nur an den Router. In Backups sind sie nicht lesbar; nach dem Einspielen eines Backups neu eintragen. **Zugangsdaten löschen** entfernt sie.
+
+**Firewall wird extern verwaltet**: Haken setzen, wenn die Firewall außerhalb des Routers verwaltet wird und von außen keine Portfreigaben bestehen, dann **Speichern**. Kann die App den Router nicht lesen, gelten die Prüfungen zu Portfreigaben dann als bestanden. Sie stehen im Bericht unter „Vom Betreiber bestätigt“, mit dem Datum der Angabe, und die Zusammenfassung nennt, wie viele Punkte nach Angabe des Betreibers als bestanden gelten. Liest die App den Router, gilt, was sie dort findet.
 
 Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen** im Bericht die Abfrage nach: **Abfragen und Bericht ergänzen** drücken, ein Dialog zeigt das Ergebnis.
 

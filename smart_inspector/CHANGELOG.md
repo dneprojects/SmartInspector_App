@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.7
+
+- Konto des Herstellers (ACC-09): Stufe Hinweis.
+- Heimnetz: Ein als eBUS oder Habitron belegtes Gerät zählt 30 Tage weiter, auch wenn es bei einer Prüfung stumm bleibt.
+- Wächter und Bericht: Name des Herstellers statt Hersteller-Kennung, aus einer Liste in der App.
+- Wächter: fragt für neue Geräte ohne Namen auch tagsüber den Router, höchstens einmal je Stunde.
+- Einstellungen, Router-Zugang: Angabe „Firewall wird extern verwaltet“; ohne lesbaren Router stehen die Prüfungen zu Portfreigaben im Bericht unter „Vom Betreiber bestätigt“.
+
 ## 0.9.6
 
 - Wächter: wechselnde Ports am HA-Host ab 32768 ohne bekannten Dienst und ohne App werden nicht mehr gemeldet.

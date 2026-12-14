@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import oui
+
 LEVELS = ("critical", "high", "medium", "info")
 NOTIFY_FROM = ("critical", "high", "medium")  # choices for the lowest level shown as notification in Home Assistant
 QUICK_MINUTES = 15
@@ -393,6 +395,8 @@ def details(texts: Any, event: dict[str, Any]) -> list[tuple[str, str]]:
     """What an event names, as label and value."""
     rows = []
     for key, value in (event.get("params") or {}).items():
+        if key == "oui" and oui.vendor(value):
+            rows.append((texts.t("watch.params.vendor"), oui.vendor(value)))
         label = texts.get(f"watch.params.{key}")
         if isinstance(label, str) and value not in (None, ""):
             rows.append((label, str(value)))
@@ -408,6 +412,8 @@ def about(texts: Any, event: dict[str, Any]) -> str:
 def text(texts: Any, event: dict[str, Any]) -> str:
     """One line for an event, in the language of the app."""
     params = {key: ("" if value is None else value) for key, value in (event.get("params") or {}).items()}
+    if params.get("oui"):
+        params["oui"] = oui.vendor(params["oui"]) or params["oui"]
     key = f"watch.events.{event.get('kind')}"
     if params.get("name") and isinstance(texts.get(f"{key}_named"), str):
         key += "_named"  # the name stands for address and vendor part

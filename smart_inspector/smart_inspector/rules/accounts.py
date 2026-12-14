@@ -223,7 +223,7 @@ def vendor_account(ctx: Ctx) -> list[Finding]:
         ctx.finding(
             "ACC-09",
             "remote",
-            "critical" if remote else "high",
+            "info",
             affected=[a["name"] for a in reachable],
             remote=ctx.texts.t("ui.yes") if remote else ctx.texts.t("ui.no"),
         )
