@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13",
+  "version": "2026.12.14",
   "created": "2026-12-14",
   "weights": {
     "critical": 10,
@@ -80,6 +80,9 @@
   "addon_host_ports": [
     {"match": "music_assistant", "ports": [8095, 8097, 8927]},
     {"match": "smart_hub", "ports": [7777]}
+  ],
+  "addon_local_ports": [
+    {"match": "smart_hub", "port": 7777, "from": "3.6.8"}
   ],
   "integration_host_ports": [
     {"domain": "esphome", "ports": {"6054": "esphome"}}

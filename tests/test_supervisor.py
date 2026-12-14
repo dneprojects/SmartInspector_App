@@ -203,6 +203,26 @@ def test_host_port_rules(config, rules):
     for item in (control.to_dict(), unknown.to_dict()):
         assert fixes.guide(item, Texts("de"), rules)["title"] == "Offenen Port am Host klären"
     assert fixes.guide(marked["NET-01", "dynamic"].to_dict(), Texts("de"), rules) is None
+    # an app that serves its control port to the own machine only: no finding from that version on
+    assert rules["addon_local_ports"] == [{"match": "smart_hub", "port": 7777, "from": "3.6.8"}]
+    del facts["accepted"]
+    hub = next(a for a in facts["addons"] if a["slug"] == "local_hub")
+    hub["slug"] = open_ports[6]["addon"] = "local_smart_hub"
+    facts["host_ports"]["open"] = open_ports
+    for version, key in (("3.6.7", "outdated"), ("3.6.8", None), ("4.0.3-beta.192", None), (None, "control")):
+        hub["version"] = version
+        keys = _keys(run(facts, rules, Texts("de"), NOW), "NET-01")
+        assert {"control", "outdated"} & set(keys) == ({key} if key else set()), version
+    # an older version: the update is the remedy
+    hub["version"] = "3.6.7"
+    old = next(f for f in run(facts, rules, Texts("de"), NOW) if (f.check_id, f.key) == ("NET-01", "outdated"))
+    assert (old.severity, old.affected) == ("medium", ["Smart Hub: Port 7777"])
+    assert old.title == "Steuer-Port am Host offen, App veraltet" and old.recommendation == "App auf Version 3.6.8 oder neuer aktualisieren."
+    assert old.evidence.endswith("Ab Version 3.6.8 bedient die App nur noch den eigenen Rechner.")
+    assert old.entries == [{"id": "NET-01.outdated:host:7777", "label": "Smart Hub: Port 7777", "accepted": False}]
+    assert fixes.guide(old.to_dict(), Texts("de"), rules) is None
+    open_ports[6]["port"] = 9999  # another port of the same app still counts
+    assert "control" in _keys(run(facts, rules, Texts("de"), NOW), "NET-01")
 
     host_ports["open"] = [open_ports[0], port(1883, kind="mqtt", mqtt_anonymous=False, label="mqtt")]
     facts = _facts(config, rules, copy.deepcopy(sup), host_ports=host_ports)

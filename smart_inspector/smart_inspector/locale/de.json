@@ -871,6 +871,12 @@
         "risk": "Jedes Gerät im Heimnetz kann Steuerbefehle senden.",
         "recommendation": "Port nur für die Geräte freigeben, die ihn brauchen, oder in der App abschalten."
       },
+      "outdated": {
+        "title": "Steuer-Port am Host offen, App veraltet",
+        "evidence": "Der Port nimmt im Heimnetz Verbindungen an. Ab Version {version} bedient die App nur noch den eigenen Rechner.",
+        "risk": "Jedes Gerät im Heimnetz kann Steuerbefehle senden.",
+        "recommendation": "App auf Version {version} oder neuer aktualisieren."
+      },
       "dynamic": {
         "title": "Wechselnde Ports am Host offen",
         "evidence": "Ports ab {limit} vergibt das System bei jedem Start neu. Eine Zuordnung ist nicht möglich.",

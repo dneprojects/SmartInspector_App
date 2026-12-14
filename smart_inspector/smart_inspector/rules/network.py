@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..model.finding import Finding
+from ..tables import older, parse_device_version
 from . import Ctx, Entry, rule
 from .addons import _host_links, _port_label
 
@@ -42,6 +43,21 @@ def _to_core(ctx: Ctx, mapping: dict[str, Any]) -> bool:
     return mapping["internal_client"] == network.get("address") and mapping["internal_port"] == _core_port(ctx)
 
 
+def _local_from(ctx: Ctx, port: dict[str, Any]) -> tuple[str, bool] | None:
+    """An app serves this port to its own machine only from some version on: that version, and whether the app has it.
+
+    None = the table names no such version, or the version of the app is unknown.
+    """
+    addon = next((a for a in ctx.facts["addons"] or [] if a["slug"] == port["addon"]), None)
+    version = parse_device_version(addon["version"], "dotted") if addon else None
+    if addon is None or version is None:
+        return None
+    for item in ctx.rules.get("addon_local_ports") or []:
+        if item["match"] in addon["slug"] and item["port"] == port["port"]:
+            return item["from"], not older(version, parse_device_version(item["from"], "dotted") or ())
+    return None
+
+
 @rule("NET-01")
 def host_open_ports(ctx: Ctx) -> list[Finding]:
     ports = _open_ports(ctx)
@@ -50,13 +66,17 @@ def host_open_ports(ctx: Ctx) -> list[Finding]:
     unassigned = [p for p in ports if p["label"] is None and p["addon"] is None]
     unknown = [p for p in unassigned if p["port"] < floor]
     dynamic = [p for p in unassigned if p["port"] >= floor]  # handed out anew at every start
-    steering = [p for p in ports if p["port"] in control and p not in unassigned]
+    local = {p["port"]: _local_from(ctx, p) for p in ports if p["port"] in control and p not in unassigned}
+    steering = [p for p in ports if p["port"] in local and local[p["port"]] is None]
+    outdated = [p for p in ports if local.get(p["port"]) and not local[p["port"]][1]]  # an update closes the port
     results: list[Finding] = []
     if unknown:
         results.append(ctx.listed("NET-01", "unknown", _host_entries(ctx, unknown, "medium"), total=len(ports)))
+    severity = "high" if ctx.answer("third_parties") == "yes" else "medium"
     if steering:
-        severity = "high" if ctx.answer("third_parties") == "yes" else "medium"
         results.append(ctx.listed("NET-01", "control", _host_entries(ctx, steering, severity)))
+    if outdated:
+        results.append(ctx.listed("NET-01", "outdated", _host_entries(ctx, outdated, severity), version=local[outdated[0]["port"]][0]))
     if dynamic:
         results.append(
             ctx.finding("NET-01", "dynamic", "info", affected=[f"Port {p['port']}" for p in dynamic], n=len(dynamic), limit=floor)
