@@ -48,7 +48,7 @@ async def _take(sc: dict[str, Any], state: dict[str, Any], facts: dict[str, Any]
     """Compare what was read with the known state, store it and tell Home Assistant."""
     store: watch.Watch = sc["watch"]
     arp = await asyncio.to_thread(sc["arp_reader"]) if sc["supervisor"] is not None else None
-    seen = watch.snapshot(facts, arp, state["salt"])
+    seen = watch.snapshot(facts, arp, state["salt"], sc["rules"]["thresholds"]["dynamic_port_min"])
     del facts
     await _name_new(sc, state, seen)
     events = watch.compare(state, seen, sc["rules"], now)

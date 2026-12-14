@@ -291,7 +291,7 @@ Der Wächter meldet, was an der Anlage neu ist, auch zwischen zwei Prüfungen. E
 | einmal je Nacht, zwischen 2 und 5 Uhr | offene Ports am Home-Assistant-Gerät; fällt die [automatische Prüfung](#automatische-pruefung) in diese Zeit, wartet der Wächter auf sie |
 | nachts, mit Zustimmung | Geräte im Heimnetz und ihre Dienste; Portfreigaben am Router, mit Router-Zugang auch dessen Geräteliste |
 
-Gemeldet wird zum Beispiel ein neues Konto, ein neuer Administrator, ein entfernter zweiter Faktor, ein neues Token, eine neue App oder eine App mit mehr Rechten, ein abgeschalteter Schutzmodus, ein neues Gerät, ein neuer offener Port oder eine neue Portfreigabe. Ein neues Gerät meldet er erst, wenn es beim nächsten Lauf noch da ist. Die Ports eines neuen Geräts merkt er sich ohne eigene Meldung; erst ein Port, der später dazukommt, wird gemeldet.
+Gemeldet wird zum Beispiel ein neues Konto, ein neuer Administrator, ein entfernter zweiter Faktor, ein neues Token, eine neue App oder eine App mit mehr Rechten, ein abgeschalteter Schutzmodus, ein neues Gerät, ein neuer offener Port oder eine neue Portfreigabe. Ein neues Gerät meldet er erst, wenn es beim nächsten Lauf noch da ist. Die Ports eines neuen Geräts merkt er sich ohne eigene Meldung; erst ein Port, der später dazukommt, wird gemeldet. Wechselnde Ports ab 32768 am Home-Assistant-Gerät, die zu keinem bekannten Dienst und keiner App gehören, meldet er nicht; der Bericht führt sie als Hinweis „Wechselnde Ports am Host offen“.
 
 ### Meldungen
 

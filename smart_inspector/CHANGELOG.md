@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- Wächter: wechselnde Ports am HA-Host ab 32768 ohne bekannten Dienst und ohne App werden nicht mehr gemeldet.
+- Offene Meldungen zu solchen Ports werden beim Start entfernt.
+
 ## 0.9.5
 
 - Menüpunkt „Änderungen“ entfernt; die Änderung der App steht mit „Rückgängig“ und „Bestätigen“ auf der Seite des Befunds.

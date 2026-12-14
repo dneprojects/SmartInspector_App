@@ -1152,6 +1152,7 @@ def create_app(
     }
     app[APP]["store"].drop_stored_pages()
     app[APP]["fixlog"].keep(set(app[APP]["store"].ids()))
+    app[APP]["watch_dropped"] = app[APP]["watch"].drop_dynamic(app[APP]["rules"]["thresholds"]["dynamic_port_min"])
     app.add_routes(
         [
             web.get("/", index),
@@ -1231,6 +1232,11 @@ async def _serve(args: argparse.Namespace) -> None:
         break
     else:
         raise SystemExit("no address to listen on")
+    if app[APP]["watch_dropped"]:
+        try:
+            await watcher.refresh_notification(app[APP])
+        except Exception:
+            _LOGGER.exception("notification could not be refreshed")
     await watcher.loop(app[APP], also=lambda now: auto_check(app, now))
 
 

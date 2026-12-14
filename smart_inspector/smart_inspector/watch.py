@@ -36,8 +36,13 @@ def _random_mac(mac: str) -> bool:
     return len(mac) > 1 and mac[1] in "26ae"
 
 
-def snapshot(facts: dict[str, Any], arp: dict[str, str] | None, salt: str) -> dict[str, Any]:
-    """What one run saw, per part. None: the run did not read that part."""
+def _dynamic(port: dict[str, Any], floor: int | None) -> bool:
+    """A host port handed out anew at every start: no known service, no app."""
+    return floor is not None and port["port"] >= floor and not port.get("label") and not port.get("addon")
+
+
+def snapshot(facts: dict[str, Any], arp: dict[str, str] | None, salt: str, dynamic_from: int | None = None) -> dict[str, Any]:
+    """What one run saw, per part. None: the run did not read that part. dynamic_from: host ports from here on are left out if nothing claims them."""
     out: dict[str, Any] = dict.fromkeys((*STATE_PARTS, *SEEN_PARTS))
     if "storage" in (facts.get("sources") or []):
         out["accounts"] = {
@@ -90,7 +95,11 @@ def snapshot(facts: dict[str, Any], arp: dict[str, str] | None, salt: str) -> di
                 for p in h.get("ports") or []
             }
     if facts.get("host_ports") is not None:
-        out["host_ports"] = {str(p["port"]): {"port": p["port"], "label": p.get("label") or ""} for p in facts["host_ports"]["open"]}
+        out["host_ports"] = {
+            str(p["port"]): {"port": p["port"], "label": p.get("label") or "", "app": p.get("addon_name") or p.get("addon") or ""}
+            for p in facts["host_ports"]["open"]
+            if not _dynamic(p, dynamic_from)
+        }
     router = facts.get("router")
     if router is not None:
         lists = [(router.get(source) or {}).get("mappings") for source in ("igd", "tr064")]
@@ -221,7 +230,10 @@ def compare(state: dict[str, Any], seen: dict[str, Any], rules: dict[str, Any], 
         if key.split("/")[0] not in fresh:
             report("device_port_new", "medium", ip=item["ip"], port=item["port"], name=item["name"])
 
-    grow("host_ports", lambda key, item: report("host_port_new", "medium", port=item["port"], label=item["label"]))
+    grow("host_ports", lambda key, item: report("host_port_new", "medium", port=item["port"], label=item["label"], app=item.get("app", "")))
+    if seen.get("host_ports") is not None:  # entries learned before such ports were left out
+        floor = rules["thresholds"]["dynamic_port_min"]
+        known["host_ports"] = {key: item for key, item in known["host_ports"].items() if "app" in item or not _dynamic(item, floor)}
     grow("device_ports", new_device_port)
     if seen.get("device_ports") is not None:
         for key in devices or {}:  # this run has looked at the ports of these devices
@@ -352,6 +364,21 @@ class Watch:
         ]
         self._write_events((rows + added)[-KEEP_EVENTS:])
         return added
+
+    def drop_dynamic(self, floor: int) -> bool:
+        """Take away the open events of host ports from floor on, stored before events named the app. True: events were taken away."""
+
+        def gone(row: dict[str, Any]) -> bool:
+            params = row.get("params") or {}
+            if row.get("kind") != "host_port_new" or row.get("ack") or "app" in params:
+                return False
+            return isinstance(params.get("port"), int) and _dynamic(params, floor)
+
+        rows = self.events()
+        kept = [row for row in rows if not gone(row)]
+        if len(kept) != len(rows):
+            self._write_events(kept)
+        return len(kept) != len(rows)
 
     def acknowledge(self, ids: set[str] | None) -> None:
         """Mark these events as known; None: all of them."""

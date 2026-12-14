@@ -107,6 +107,45 @@ def test_changes_are_reported_once(config, rules):
     assert _kinds(events) == sorted(expected)
 
 
+def test_dynamic_host_ports_are_left_out(config, rules, tmp_path):
+    floor = rules["thresholds"]["dynamic_port_min"]
+    state: dict = {}
+    facts = _facts(config, rules)
+    watch.compare(state, watch.snapshot(facts, ARP, SALT, floor), rules, NOW)
+    later = copy.deepcopy(facts)
+    later["host_ports"]["open"] += [
+        {"port": floor + 5, "label": None, "addon": None},
+        {"port": floor - 1, "label": None, "addon": None},
+        {"port": floor + 6, "label": None, "addon": "a_ssh", "addon_name": "Terminal"},
+        {"port": floor + 7, "label": "core", "addon": None},
+    ]
+    events = watch.compare(state, watch.snapshot(later, ARP, SALT, floor), rules, NOW + timedelta(minutes=15))
+    assert sorted(e["params"]["port"] for e in events) == [floor - 1, floor + 6, floor + 7]
+    assert str(floor + 5) not in state["known"]["host_ports"]
+    assert {e["params"]["port"]: e["params"]["app"] for e in events} == {floor - 1: "", floor + 6: "Terminal", floor + 7: ""}
+
+    # such ports learned before leave the known state with the next run that reads the ports
+    state["known"]["host_ports"].update({str(floor + 9): {"port": floor + 9, "label": "", "seen": "2026-12-01"}, "5901": {"port": 5901, "label": "", "seen": "2026-12-01"}})
+    quick = copy.deepcopy(later)
+    quick["host_ports"] = None
+    watch.compare(state, watch.snapshot(quick, ARP, SALT, floor), rules, NOW + timedelta(minutes=30))
+    assert str(floor + 9) in state["known"]["host_ports"]
+    assert watch.compare(state, watch.snapshot(later, ARP, SALT, floor), rules, NOW + timedelta(minutes=45)) == []
+    assert sorted(state["known"]["host_ports"], key=int) == ["22", "5901", "8123", str(floor - 1), str(floor + 6), str(floor + 7)]
+
+    # open events of such ports from before are taken away
+    store = watch.Watch(tmp_path)
+    rows = [{"kind": "host_port_new", "level": "medium", "params": {"port": port, "label": label}} for port, label in ((floor + 5, None), (floor + 8, ""), (22, None), (floor + 7, "core"))]
+    added = store.add_events([*rows, {"kind": "device_port_new", "level": "medium", "params": {"ip": "192.168.1.20", "port": floor + 5, "name": ""}}], NOW)
+    store.acknowledge({added[1]["id"]})
+    assert store.drop_dynamic(floor) is True
+    left = [(e["kind"], e["params"]["port"]) for e in store.events()]
+    assert left == [("host_port_new", floor + 8), ("host_port_new", 22), ("host_port_new", floor + 7), ("device_port_new", floor + 5)]
+    store.add_events([e for e in events if e["params"]["port"] == floor + 6], NOW)
+    assert store.drop_dynamic(floor) is False and len(store.events()) == 5
+    assert watch.Watch(tmp_path / "empty").drop_dynamic(floor) is False and not (tmp_path / "empty").exists()
+
+
 def test_a_part_that_was_not_read_keeps_its_state(config, rules):
     state: dict = {}
     facts = _facts(config, rules)
