@@ -8,6 +8,7 @@ import json
 from importlib import resources
 
 import jsonschema
+from aiohttp.test_utils import TestClient, TestServer
 from conftest import NOW
 from fakes import ADDON_SECRETS, TOKEN, serve, supervisor_app, supervisor_data
 
@@ -16,6 +17,8 @@ from smart_inspector.collectors import collect
 from smart_inspector.collectors.supervisor import SupervisorClient, collect_supervisor, own_ingress_port, summarize_options
 from smart_inspector.i18n import Texts
 from smart_inspector.rules import run
+from smart_inspector.scan import evaluate
+from smart_inspector.web.app import APP, create_app
 
 
 def _collect(rules, data=None, token=TOKEN):
@@ -145,7 +148,7 @@ def test_samba_without_password_and_missing_addons(config, rules):
     assert [(f.status, f.key) for f in findings if f.check_id == "ADD-09"] == [("not_applicable", "no_mounts")]
 
 
-def test_host_port_rules(config, rules):
+def test_host_port_rules(config, rules, tmp_path):
     sup, _ = _collect(rules)
 
     def port(number, **extra):
@@ -220,7 +223,23 @@ def test_host_port_rules(config, rules):
     assert old.title == "Steuer-Port am Host offen, App veraltet" and old.recommendation == "App auf Version 3.6.8 oder neuer aktualisieren."
     assert old.evidence.endswith("Ab Version 3.6.8 bedient die App nur noch den eigenen Rechner.")
     assert old.entries == [{"id": "NET-01.outdated:host:7777", "label": "Smart Hub: Port 7777", "accepted": False}]
-    assert fixes.guide(old.to_dict(), Texts("de"), rules) is None
+    steps = fixes.guide(old.to_dict(), Texts("de"), rules)
+    assert steps["title"] == "App aktualisieren" and [link["href"] for link in steps["links"]] == ["/config/updates", "/config/apps"]
+
+    async def pages():
+        app = create_app(config, tmp_path / "data", dev=True)
+        _, doc, _ = evaluate(facts, rules, Texts("de"), NOW)
+        app[APP]["store"].save("20261214-230000", doc, facts)
+        item = next(f for f in doc["findings"] if (f["check_id"], f["key"]) == ("NET-01", "outdated"))
+        async with TestClient(TestServer(app)) as client:
+            report = await (await client.get("/report/20261214-230000?embed=1")).text()
+            page = await (await client.get(f"/fix/20261214-230000/{item['id']}")).text()
+        return item, report, page
+
+    # the report leads to the steps, the entry can be marked there
+    item, report, page = asyncio.run(pages())
+    assert f'href="../fix/20261214-230000/{item["id"]}"' in report
+    assert "App aktualisieren" in page and 'name="entry" value="NET-01.outdated:host:7777"' in page
     open_ports[6]["port"] = 9999  # another port of the same app still counts
     assert "control" in _keys(run(facts, rules, Texts("de"), NOW), "NET-01")
 

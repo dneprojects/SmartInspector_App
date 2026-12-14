@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.12
+
+- Befund „Steuer-Port am Host offen, App veraltet“: Anleitung „App aktualisieren“, Einträge lassen sich als unproblematisch markieren.
+
 ## 0.9.11
 
 - Offene Ports am Host: Port 7777 der App Smart Hub ab Version 3.6.8 ergibt keinen Befund „Steuer-Port am Host offen“ mehr. Ältere Versionen: eigener Befund mit der Empfehlung, die App zu aktualisieren.

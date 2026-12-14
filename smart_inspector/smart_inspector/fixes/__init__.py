@@ -106,8 +106,11 @@ def guide(
     node = texts.get(f"fixes.{fix_id}")
     if not isinstance(node, dict):
         return None
+    own = (node.get("variants") or {}).get(finding.get("key"))  # optional: steps of its own for a variant
     keys = node.get("keys")  # optional: the steps fit only these variants
-    if isinstance(keys, list) and finding.get("key") not in keys:
+    if isinstance(own, dict):
+        node = own
+    elif isinstance(keys, list) and finding.get("key") not in keys:
         return None
     if isinstance(node.get("same_as"), str):  # several checks share one text
         node = texts.get(f"fixes.{node['same_as']}") or {}

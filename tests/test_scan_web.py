@@ -810,7 +810,12 @@ def test_every_guide_fits_the_catalog(rules):
         key = next(k for k, v in variants[check_id].items() if isinstance(v, dict) and k in node.get("keys", [k]))
         item = {"check_id": check_id, "status": "finding", "key": key, "links": []}
         assert fixes.guide(item, texts, rules)["title"] == target["title"]
-    assert guides == 36
+        for key, own in (node.get("variants") or {}).items():  # steps of its own for one variant
+            guides += 1
+            assert key in variants[check_id] and key not in node.get("keys", []), fix_id
+            assert own["title"] and len(own["steps"]) >= 2 and all(link["href"].startswith("/") and link["label"] for link in own["links"]), fix_id
+            assert fixes.guide({**item, "key": key}, texts, rules)["title"] == own["title"]
+    assert guides == 37
     # variants a guide leaves out get no button
     assert fixes.guide({"check_id": "ADD-05", "status": "finding", "key": "host_network"}, texts, rules) is None
     assert fixes.guide({"check_id": "NET-03", "status": "finding", "key": "http_external"}, texts, rules) is None

@@ -253,7 +253,7 @@ Für die meisten übrigen Befunde gibt es eine Anleitung mit Schritten und Knöp
 Manche Befunde listen einzelne Einträge auf:
 
 - im Heimnetz die Geräte, etwa mit Weboberfläche ohne Anmeldung,
-- am Home-Assistant-Gerät die Ports: „Steuer-Port am Host offen“, „Offene Ports am Host ohne Zuordnung“, „Weboberfläche am Host ohne Anmeldung“ und „Weboberfläche am Host, Anmeldung nicht erkennbar“.
+- am Home-Assistant-Gerät die Ports: „Steuer-Port am Host offen“, „Steuer-Port am Host offen, App veraltet“, „Offene Ports am Host ohne Zuordnung“, „Weboberfläche am Host ohne Anmeldung“ und „Weboberfläche am Host, Anmeldung nicht erkennbar“.
 
 In der Anleitung steht dafür die Karte „Als unproblematisch markieren“, mit einem Haken je Eintrag.
 

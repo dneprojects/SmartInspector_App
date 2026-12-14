@@ -2144,7 +2144,27 @@
           "href": "/config/apps",
           "label": "Apps öffnen"
         }
-      ]
+      ],
+      "variants": {
+        "outdated": {
+          "title": "App aktualisieren",
+          "steps": [
+            "Die Seite mit den Updates öffnen und das Update der im Befund genannten App einspielen.",
+            "Wird dort keines angeboten, die App in der Liste der Apps öffnen und ihre Version prüfen.",
+            "Danach die Prüfung neu starten."
+          ],
+          "links": [
+            {
+              "href": "/config/updates",
+              "label": "Updates öffnen"
+            },
+            {
+              "href": "/config/apps",
+              "label": "Apps öffnen"
+            }
+          ]
+        }
+      }
     },
     "FIX-NET-02": {
       "title": "Weboberfläche am Host absichern",
