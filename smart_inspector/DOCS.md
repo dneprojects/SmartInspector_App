@@ -322,7 +322,7 @@ In der App: Menü › Einstellungen
 
 <!-- bild: einstellungen | Einstellungen -->
 
-Alles hier gilt für jede weitere Prüfung, bis es geändert wird. **Speichern** unten sichert die Angaben und den Umfang.
+Alles hier gilt für jede weitere Prüfung, bis es geändert wird. **Speichern** unten sichert die ganze Seite: Angaben, Umfang, automatische Prüfung, Wächter, Router-Zugang und die Markierungen.
 
 Die Einstellungen stehen in sieben Karten. Beim Öffnen der Seite sind alle zu. Ein Klick auf die Überschrift klappt eine Karte auf, die zuvor offene klappt zu. In der Überschrift steht der Stand, etwa 4/4 beantwortete Fragen, ob der Wächter an ist oder ob Zugangsdaten gespeichert sind.
 
@@ -370,11 +370,13 @@ Mit Benutzername und Kennwort der Fritz!Box liest die App alle Portfreigaben und
 
 1. An der Fritz!Box „Zugriff für Anwendungen zulassen“ einschalten.
 2. Benutzername und Kennwort eintragen. Verlangt die Fritz!Box nur ein Kennwort, bleibt der Benutzername leer.
-3. **Speichern und testen** drücken. → Ein Dialog zeigt, ob der Zugriff klappt, sonst den Grund. **Speichern** sichert nur, ohne Test.
+3. **Speichern und testen** drücken. → Die App sichert die ganze Seite und testet dann. Ein Dialog zeigt, ob der Zugriff klappt, sonst den Grund. **Speichern** unten sichert ohne Test.
+
+Steht ein Benutzername ohne Kennwort da und sind noch keine Zugangsdaten gespeichert, sichert die App den Rest der Seite und meldet „Bitte ein Kennwort eingeben.“
 
 Die Zugangsdaten liegen verschlüsselt auf dem Gerät und gehen nur an den Router. In Backups sind sie nicht lesbar; nach dem Einspielen eines Backups neu eintragen. **Zugangsdaten löschen** entfernt sie.
 
-**Firewall wird extern verwaltet**: Haken setzen, wenn die Firewall außerhalb des Routers verwaltet wird und von außen keine Portfreigaben bestehen, dann **Speichern**. Kann die App den Router nicht lesen, gelten die Prüfungen zu Portfreigaben dann als bestanden. Sie stehen im Bericht unter „Vom Betreiber bestätigt“, mit dem Datum der Angabe, und die Zusammenfassung nennt, wie viele Punkte nach Angabe des Betreibers als bestanden gelten. Liest die App den Router, gilt, was sie dort findet.
+**Firewall wird extern verwaltet**: Haken setzen, wenn die Firewall außerhalb des Routers verwaltet wird und von außen keine Portfreigaben bestehen, dann unten **Speichern**. Liest die App den Router nicht, weil er nicht antwortet oder **Router nach Portfreigaben fragen** aus ist, gelten die Prüfungen zu Portfreigaben als bestanden. Sie stehen im Bericht unter „Vom Betreiber bestätigt“, mit dem Datum der Angabe, und die Zusammenfassung nennt, wie viele Punkte nach Angabe des Betreibers als bestanden gelten. Liest die App den Router, gilt, was sie dort findet.
 
 Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen** im Bericht die Abfrage nach: **Abfragen und Bericht ergänzen** drücken, ein Dialog zeigt das Ergebnis.
 
@@ -384,7 +386,7 @@ Für einen vorhandenen Bericht holt die Karte **Router mit Zugangsdaten abfragen
 
 Die Karte listet alle Geräte und Ports am Home-Assistant-Gerät, die in einer Anleitung als unproblematisch markiert wurden, siehe [Geräte als unproblematisch markieren](#geraete-als-unproblematisch-markieren). Jede Zeile nennt Eintrag, Befund und Datum, auch wenn die Prüfung den Eintrag gerade nicht findet. Die Überschrift zeigt die Anzahl.
 
-1. Den Haken bei einem Eintrag entfernen und **Speichern** drücken. → Der Eintrag zählt wieder. Der neueste Bericht wird sofort neu bewertet.
+1. Den Haken bei einem Eintrag entfernen und unten **Speichern** drücken. → Der Eintrag zählt wieder. War der neueste Bericht betroffen, wird er sofort neu bewertet.
 
 ### Optionen der App
 

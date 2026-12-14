@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10
+
+- Einstellungen: ein Speichern unten für alle Karten, die Knöpfe zum Speichern in den Karten „Router-Zugang“ und „Als unproblematisch markiert“ entfallen.
+- Firewall wird extern verwaltet: Die Angabe zählt auch, wenn die Abfrage des Routers ausgeschaltet ist.
+
 ## 0.9.9
 
 - Offene Ports am Host: Port 6054 mit Namen, wenn die Integration ESPHome eingerichtet ist.

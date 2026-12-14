@@ -432,18 +432,18 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
 
             # the login lives in the settings; without one the card of the report sends the user there
             token = {"csrf": _csrf(html)}
+            scope = {"consent_router": "1"}  # the page sends every field
             view = await (await client.get(f"/view/{report_id}")).text()
             assert "Router mit Zugangsdaten" in view and 'type="password"' not in view and 'href="../settings#router"' in view
             none = await client.post(f"/router/{report_id}", data=token, allow_redirects=False)
             assert none.headers["Location"] == f"../view/{report_id}#router"
             assert "keine Zugangsdaten für den Router gespeichert" in await (await client.get(f"/view/{report_id}")).text()
-            empty = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER}, allow_redirects=False)
-            assert empty.headers["Location"] == "../settings?msg=err_router_empty#router"
+            empty = await client.post("/settings", data={**token, **scope, "user": ROUTER_USER}, allow_redirects=False)
+            assert empty.headers["Location"] == "./settings?msg=err_router_empty#router"
 
             # a wrong password: the reason appears inside the card, which opens
-            saved = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": "nope"},
-                                      allow_redirects=False)
-            assert saved.headers["Location"] == "../settings?msg=router_saved#router"
+            saved = await client.post("/settings", data={**token, **scope, "user": ROUTER_USER, "secret": "nope"}, allow_redirects=False)
+            assert saved.headers["Location"] == "./settings?msg=settings_saved"
             settings = await (await client.get("/settings")).text()
             assert "Zugangsdaten sind gespeichert" in settings and f'value="{ROUTER_USER}"' in settings and "nope" not in settings
             wrong = await client.post(f"/router/{report_id}", data=token, allow_redirects=False)
@@ -454,8 +454,8 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             assert '<div class="hb-note hb-bad" data-hb-result>Der Router hat die Anmeldung abgelehnt' in card[: card.index("</details>")]
 
             # an empty password field keeps the stored one; the right one makes the query work
-            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
-            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER})
+            await client.post("/settings", data={**token, **scope, "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
+            await client.post("/settings", data={**token, **scope, "user": ROUTER_USER})
             good = await client.post(f"/router/{report_id}", data=token, allow_redirects=False)
             assert good.headers["Location"] == f"../view/{report_id}?msg=tr064_done"
             view = await (await client.get(f"/view/{report_id}")).text()
@@ -489,7 +489,7 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             assert {f["check_id"]: f["status"] for f in doc["findings"]}["RTR-02"] == "finding"
             assert ROUTER_PASSWORD not in json.dumps(doc) and ROUTER_USER not in json.dumps(doc)
 
-            cleared = await client.post("/settings/router", data={**token, "do": "clear"}, allow_redirects=False)
+            cleared = await client.post("/settings/router", data=token, allow_redirects=False)
             assert cleared.headers["Location"] == "../settings?msg=router_cleared#router" and not list(private.iterdir())
             assert "Keine Zugangsdaten gespeichert" in await (await client.get("/settings")).text()
 
@@ -497,17 +497,24 @@ def test_ui_addon_run_with_router_step(config, rules, tmp_path):
             box = '<input type="checkbox" name="attest_firewall" value="1"'
             page = await (await client.get("/settings")).text()
             assert box + "><strong>Firewall wird extern verwaltet</strong><span>Keine Portfreigaben von außen.</span>" in page
-            stated = await client.post("/settings/router", data={**token, "do": "save", "user": "", "attest_firewall": "1"}, allow_redirects=False)
-            assert stated.headers["Location"] == "../settings?msg=router_saved#router" and not list(private.iterdir())
+            stated = await client.post("/settings", data={**token, **scope, "user": "", "attest_firewall": "1"}, allow_redirects=False)
+            assert stated.headers["Location"] == "./settings?msg=settings_saved" and not list(private.iterdir())
             day = client.app[APP]["settings"].load()["attest"]["firewall"]
             assert day and box + " checked>" in await (await client.get("/settings")).text()
-            await client.post("/settings", data={**token, "third_parties": "no"}, allow_redirects=False)
-            assert client.app[APP]["settings"].load()["attest"] == {"firewall": day}  # the other settings leave it alone
+            await client.post("/settings", data={**token, **scope, "third_parties": "no", "attest_firewall": "1"}, allow_redirects=False)
+            assert client.app[APP]["settings"].load()["attest"] == {"firewall": day}  # the day of the statement stays
             await client.post("/scan", data=token, allow_redirects=False)
             status = await _wait_done(client)
             doc = json.loads(await (await client.get(f"/download/{status['report_id']}/json")).text())
             assert {f["check_id"]: f["key"] for f in doc["findings"]}["RTR-02"] == "attested"
-            await client.post("/settings/router", data={**token, "do": "save", "user": ""}, allow_redirects=False)
+            # with the router query switched off the statement stands in for both checks
+            await client.post("/settings", data={**token, "attest_firewall": "1"}, allow_redirects=False)
+            await client.post("/scan", data=token, allow_redirects=False)
+            status = await _wait_done(client)
+            doc = json.loads(await (await client.get(f"/download/{status['report_id']}/json")).text())
+            keys = {f["check_id"]: f["key"] for f in doc["findings"]}
+            assert "router" not in doc["sources"] and (keys["RTR-01"], keys["RTR-02"]) == ("attested", "attested")
+            await client.post("/settings", data={**token, **scope, "user": ""}, allow_redirects=False)
             assert client.app[APP]["settings"].load()["attest"] == {"firewall": None}
 
     asyncio.run(go())
@@ -517,37 +524,40 @@ def test_router_login_can_be_tested_in_the_settings(config, rules, tmp_path):
     async def go():
         async with Stage() as stage, TestClient(TestServer(_client_app(config, tmp_path, stage, rules))) as client:
             token = {"csrf": _csrf(await (await client.get("/settings")).text())}
-            wrong = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope"},
+            wrong = await client.post("/settings", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope", "anonymize": "1"},
                                       allow_redirects=False)
-            assert wrong.headers["Location"] == "../settings#router"
+            assert wrong.headers["Location"] == "./settings#router"
+            assert client.app[APP]["settings"].load()["scope"]["anonymize"] is True  # the test saves the page first
             page = await (await client.get("/settings")).text()
             assert '<div class="hb-note hb-bad">Der Router hat die Anmeldung abgelehnt' in page and "nope" not in page
             assert "Technische Angabe: GetGenericPortMappingEntry, HTTP 401" in page
             assert 'class="hb-note hb-bad"' not in await (await client.get("/settings")).text()  # shown once
             # the empty password field keeps the stored one, as with saving
-            await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
-            await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER}, allow_redirects=False)
+            await client.post("/settings", data={**token, "user": ROUTER_USER, "secret": ROUTER_PASSWORD})
+            await client.post("/settings", data={**token, "do": "test", "user": ROUTER_USER}, allow_redirects=False)
             page = await (await client.get("/settings")).text()
             assert '<div class="hb-note hb-ok">Der Zugriff klappt. Gemeldete Portfreigaben: 3.' in page
             assert "TestBox 7590, Firmware 154.08.03" in page and ROUTER_PASSWORD not in page
             # the dialog that waits for the test asks for the result as JSON; the page shows it once more afterwards
             json_only = {"Accept": "application/json"}
-            good = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER}, headers=json_only, allow_redirects=False)
+            good = await client.post("/settings", data={**token, "do": "test", "user": ROUTER_USER}, headers=json_only, allow_redirects=False)
             assert good.status == 200 and await good.json() == {
                 "ok": True, "text": "Der Zugriff klappt. Gemeldete Portfreigaben: 3.", "detail": "TestBox 7590, Firmware 154.08.03",
             }
             assert '<div class="hb-note hb-ok">Der Zugriff klappt.' in await (await client.get("/settings")).text()
-            bad = await client.post("/settings/router", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope"}, headers=json_only)
+            bad = await client.post("/settings", data={**token, "do": "test", "user": ROUTER_USER, "secret": "nope"}, headers=json_only)
             answer = await bad.json()
             assert answer["ok"] is False and answer["text"].startswith("Der Router hat die Anmeldung abgelehnt") and "nope" not in json.dumps(answer)
             assert answer["detail"].startswith("Technische Angabe: GetGenericPortMappingEntry, HTTP 401")
-            saved = await client.post("/settings/router", data={**token, "do": "save", "user": ROUTER_USER, "secret": ROUTER_PASSWORD}, headers=json_only, allow_redirects=False)
+            saved = await client.post("/settings", data={**token, "user": ROUTER_USER, "secret": ROUTER_PASSWORD}, headers=json_only, allow_redirects=False)
             assert saved.status == 303  # only the test answers as JSON
         async with TestClient(TestServer(_client_app(config, tmp_path / "pc"))) as client:
             token = {"csrf": _csrf(await (await client.get("/settings")).text())}
-            empty = await client.post("/settings/router", data={**token, "do": "test", "user": "u"}, headers={"Accept": "application/json"})
+            empty = await client.post("/settings", data={**token, "do": "test", "user": "u"}, headers={"Accept": "application/json"})
             assert await empty.json() == {"ok": False, "text": "Bitte ein Kennwort eingeben.", "detail": ""}
-            await client.post("/settings/router", data={**token, "do": "test", "user": "u", "secret": "p"}, allow_redirects=False)
+            none = await client.post("/settings", data={**token, "do": "test"}, allow_redirects=False)
+            assert none.headers["Location"] == "./settings?msg=err_router_empty#router"
+            await client.post("/settings", data={**token, "do": "test", "user": "u", "secret": "p"}, allow_redirects=False)
             assert '<div class="hb-note hb-bad">Die Adresse des Routers ist nicht bekannt.' in await (await client.get("/settings")).text()
 
     asyncio.run(go())
@@ -665,6 +675,14 @@ def test_a_stated_firewall_stands_in_where_the_router_cannot_be_read(config, rul
         assert keys == {"RTR-01": ("ok", "attested"), "RTR-02": ("ok", "attested")}
     _, report, _ = evaluate(facts, rules, texts, NOW)
     page = render_html(report, facts, texts)
+    # the router is not asked at all: the statement still counts, the outside has no open check left for it
+    asked = facts["sources"]
+    facts["sources"] = [source for source in asked if source != "router"]
+    keys = {f.check_id: (f.status, f.key) for f in run(facts, rules, texts, NOW) if f.check_id in ("RTR-01", "RTR-02")}
+    assert keys == {"RTR-01": ("ok", "attested"), "RTR-02": ("ok", "attested")}
+    open_checks = evaluate(facts, rules, texts, NOW)[1]["summary"]["sides"]["outside"]["checks_not_checked"]
+    assert evaluate({**facts, "attested": {}}, rules, texts, NOW)[1]["summary"]["sides"]["outside"]["checks_not_checked"] == open_checks + 2
+    facts["sources"] = asked
     assert "<summary>Vom Betreiber bestätigt (2)</summary>" in page and "2 Punkte gelten nach Angabe des Betreibers als bestanden." in page
     assert '<td class="hb-id">RTR-01</td><td>Portfreigaben am Router (UPnP)</td><td>Firewall wird extern verwaltet' in page
     del facts["attested"]
@@ -873,23 +891,28 @@ def test_settings_list_all_marks_and_take_them_away(config, rules, tmp_path):
             assert '<span class="hb-badge">3</span>' in page and '<span class="hb-badge">0/4</span>' in page and page.count("<details ") == 7 and "<td>02.12.2026</td>" in page
             assert '<label for="mark-1">192.168.1.99:9999 · ebus (eBUS)</label><br><span class="hb-muted">Steuer-Port ohne Anmeldung offen</span>' in page
             values = re.findall(r'name="mark" value="([^"]+)"', page)
+            assert re.findall(r'name="mark_shown" value="([^"]+)"', page) == values and 'action="settings/marks"' not in page
             assert values[0] == "LAN-03.control|192.168.1.99:9999 · ebus (eBUS)" and "192.168.1.33:80/443" in values[2]
 
             # nothing unticked: nothing changes
-            same = await client.post("/settings/marks", data={"csrf": _csrf(page), "mark": values}, allow_redirects=False)
-            assert same.status == 303 and same.headers["Location"] == "../settings?msg=marks_saved#markiert"
+            same = await client.post("/settings", data={"csrf": _csrf(page), "mark_shown": values, "mark": values}, allow_redirects=False)
+            assert same.status == 303 and same.headers["Location"] == "./settings?msg=settings_saved"
             assert len(sc["accepted"].tokens()) == 4
-            assert "Der neueste Bericht ist neu bewertet." in await (await client.get("/settings?msg=marks_saved")).text()
+            # a mark the page did not show stays
+            await client.post("/settings", data={"csrf": _csrf(page), "mark_shown": values[1:], "mark": values[1:]}, allow_redirects=False)
+            assert len(sc["accepted"].tokens()) == 4
 
             # the unseen mark and the entry with two ports go, the report counts the device again
-            await client.post("/settings/marks", data={"csrf": _csrf(page), "mark": [values[1], "x"]}, allow_redirects=False)
+            gone = await client.post("/settings", data={"csrf": _csrf(page), "mark_shown": values, "mark": [values[1], "x"]}, allow_redirects=False)
+            assert gone.headers["Location"] == "./settings?msg=marks_saved"
+            assert "Der neueste Bericht ist neu bewertet." in await (await client.get("/settings?msg=marks_saved")).text()
             assert sc["accepted"].tokens() == ["LAN-02.open:192.168.1.31:80"]
             data = json.loads(await (await client.get(f"/download/{report_id}/json")).text())
             item = next(f for f in data["findings"] if f["check_id"] == "LAN-02" and f["key"] == "open")
             assert item["severity"] == "medium" and item["accepted"] == ["192.168.1.31:80 (Drucker)"] and len(item["affected"]) == 1
             assert sc["store"].facts(report_id)["accepted"] == ["LAN-02.open:192.168.1.31:80"]
 
-            await client.post("/settings/marks", data={"csrf": _csrf(page)}, allow_redirects=False)
+            await client.post("/settings", data={"csrf": _csrf(page), "mark_shown": values[1]}, allow_redirects=False)
             page = await (await client.get("/settings")).text()
             assert sc["accepted"].tokens() == [] and "Keine Markierungen." in page and 'name="mark"' not in page
 

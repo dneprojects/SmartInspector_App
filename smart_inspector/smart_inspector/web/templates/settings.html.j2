@@ -4,7 +4,7 @@
 <div class="hb-pagehead"><h1>{{ t("web.nav_settings") }}</h1></div>
 <p class="hb-lead">{{ t("web.settings_lead") }}</p>
 {% if offline %}<div class="hb-note">{{ t("web.dev_mode") }}</div>{% endif %}
-<form method="post" action="settings" id="settings" data-hb-guard>
+<form method="post" action="settings" id="settings" autocomplete="off" data-hb-guard>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <details class="hb-card" name="settings" id="angaben" data-help="angaben-zur-anlage">
     <summary><span>{{ t("web.context") }}</span><span class="hb-h2-end"><span class="hb-badge">{{ answered }}/4</span></span></summary>
@@ -63,10 +63,7 @@
       </select></div>
     </div>
   </details>
-</form>
 
-<form method="post" action="settings/router" autocomplete="off" id="router-form" data-hb-guard>
-  <input type="hidden" name="csrf" value="{{ csrf }}">
   <details class="hb-card" name="settings" id="router" data-help="router-zugang">
     <summary><span>{{ t("web.router_login") }}</span><span class="hb-h2-end"><span class="hb-badge{{ " hb-ok" if router_login }}">{{ (t("web.router_login_on") if router_login else t("web.router_login_off")).rstrip(".") }}</span></span></summary>
     <p class="hb-sub">{{ t("web.router_login_text") }}</p>
@@ -82,14 +79,10 @@
       <div><input id="router-secret" type="password" name="secret" maxlength="256" autocomplete="new-password"{% if router_login %} placeholder="{{ t("web.router_login_keep") }}"{% endif %}></div>
     </div>
     <label class="hb-option"><input type="checkbox" name="attest_firewall" value="1"{{ " checked" if settings.attest.firewall }}><strong>{{ t("web.attest_firewall") }}</strong><span>{{ t("web.attest_firewall_text") }}</span></label>
-    <div class="hb-buttons"><button type="submit" name="do" value="save" class="hb-btn" data-hb-save>{{ t("web.router_login_save") }}</button>
-      <button type="submit" name="do" value="test" class="hb-btn" data-hb-busy="{{ t("web.router_test_title") }}" data-hb-busy-text="{{ t("web.router_test_run") }}" data-hb-busy-hash="router">{{ t("web.router_login_test") }}</button>
-      {% if router_login %}<button type="submit" name="do" value="clear" class="hb-btn hb-danger" data-hb-ask="clear-ask">{{ t("web.router_login_clear") }}</button>{% endif %}</div>
+    <div class="hb-buttons"><button type="submit" name="do" value="test" class="hb-btn" data-hb-busy="{{ t("web.router_test_title") }}" data-hb-busy-text="{{ t("web.router_test_run") }}" data-hb-busy-hash="router">{{ t("web.router_login_test") }}</button>
+      {% if router_login %}<button type="submit" form="router-clear" class="hb-btn hb-danger" data-hb-ask="clear-ask">{{ t("web.router_login_clear") }}</button>{% endif %}</div>
   </details>
-</form>
 
-<form method="post" action="settings/marks" id="marks" data-hb-guard>
-  <input type="hidden" name="csrf" value="{{ csrf }}">
   <details class="hb-card" name="settings" id="markiert" data-help="als-unproblematisch-markiert">
     <summary><span>{{ t("web.marks_title") }}</span><span class="hb-h2-end"><span class="hb-badge">{{ marks|length }}</span></span></summary>
     <p class="hb-sub">{{ t("web.marks_text") }}</p>
@@ -100,7 +93,7 @@
       <tbody>
       {% for m in marks %}
       <tr>
-        <td class="hb-pick"><input type="checkbox" name="mark" value="{{ m.value }}" id="mark-{{ loop.index }}" checked></td>
+        <td class="hb-pick"><input type="hidden" name="mark_shown" value="{{ m.value }}"><input type="checkbox" name="mark" value="{{ m.value }}" id="mark-{{ loop.index }}" checked></td>
         <td><label for="mark-{{ loop.index }}">{{ m.label }}</label><br><span class="hb-muted">{{ m.title }}</span></td>
         <td>{{ m.since }}</td>
       </tr>
@@ -108,7 +101,6 @@
       </tbody>
     </table>
     </div>
-    <div class="hb-buttons"><button type="submit" class="hb-btn" data-hb-save>{{ t("web.accept_save") }}</button></div>
     {% else %}
     <p class="hb-muted">{{ t("web.marks_none") }}</p>
     {% endif %}
@@ -130,13 +122,14 @@
 {% endblock %}
 {% block dialogs %}
 {% if router_login %}
+<form method="post" action="settings/router" id="router-clear"><input type="hidden" name="csrf" value="{{ csrf }}"></form>
 <div class="hb-modal-back" id="clear-ask" hidden>
   <div class="hb-modal" role="dialog" aria-modal="true" aria-labelledby="clear-ask-title">
     <h2 id="clear-ask-title">{{ t("web.router_login_clear_ask") }}</h2>
     <div class="hb-modal-body">{{ t("web.router_login_clear_text") }}</div>
     <div class="hb-modal-foot">
       <button type="button" class="hb-btn" data-hb-close>{{ t("web.cancel") }}</button>
-      <button type="submit" form="router-form" name="do" value="clear" class="hb-btn hb-danger">{{ t("web.delete") }}</button>
+      <button type="submit" form="router-clear" class="hb-btn hb-danger">{{ t("web.delete") }}</button>
     </div>
   </div>
 </div>

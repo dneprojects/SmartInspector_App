@@ -242,22 +242,13 @@ def _mapping_key(mapping: dict[str, Any]) -> tuple[Any, ...]:
     return mapping["protocol"], mapping["external_port"], mapping["internal_client"], mapping["internal_port"]
 
 
-def _stated(ctx: Ctx, check_id: str) -> Finding | None:
-    """The user's statement that a firewall managed by others forwards nothing. It stands in where the router cannot be read."""
-    day = str((ctx.facts.get("attested") or {}).get("firewall") or "")
-    if not day:
-        return None
-    date = ".".join(reversed(day.split("-")))
-    return Finding(check_id=check_id, status="ok", key="attested", evidence=ctx.texts.t("ui.attested_firewall", date=date))
-
-
 @rule("RTR-01")
 def router_upnp(ctx: Ctx) -> list[Finding]:
     igd = (ctx.facts.get("router") or {}).get("igd")
     if igd is None:
-        return [_stated(ctx, "RTR-01") or ctx.not_checked("RTR-01", "needs_router")]
+        return [ctx.stated("RTR-01") or ctx.not_checked("RTR-01", "needs_router")]
     if igd["mappings"] is None:
-        return [_stated(ctx, "RTR-01") or ctx.not_checked("RTR-01", "igd_error" if igd["found"] else "no_igd")]
+        return [ctx.stated("RTR-01") or ctx.not_checked("RTR-01", "igd_error" if igd["found"] else "no_igd")]
     mappings = _mappings(ctx, "igd")
     if (ctx.facts["router"] or {}).get("tr064"):
         # the login query lists the same entries; judge them once, under RTR-02
@@ -273,5 +264,5 @@ def router_upnp(ctx: Ctx) -> list[Finding]:
 def router_tr064(ctx: Ctx) -> list[Finding]:
     data = (ctx.facts.get("router") or {}).get("tr064")
     if data is None:
-        return [_stated(ctx, "RTR-02") or ctx.not_checked("RTR-02", "needs_tr064")]
+        return [ctx.stated("RTR-02") or ctx.not_checked("RTR-02", "needs_tr064")]
     return _judge_mappings(ctx, "RTR-02", _mappings(ctx, "tr064"), model=data["model"] or "Router", n=len(data["mappings"]))

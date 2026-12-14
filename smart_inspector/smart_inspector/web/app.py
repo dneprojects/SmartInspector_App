@@ -467,8 +467,15 @@ async def settings_page(request: web.Request) -> web.Response:
 
 
 async def settings_save(request: web.Request) -> web.Response:
+    """Everything on the page in one go. do=test also tries the router login.
+
+    A test asked for as JSON answers with its result, for the dialog that waits for it.
+    """
     sc = request.app[APP]
+    texts: Texts = sc["texts"]
     form = await request.post()
+    test = form.get("do") == "test"
+    as_json = test and "application/json" in request.headers.get("Accept", "")
     try:
         answers = normalize_answers({key: str(form[key]) for key in (*QUESTION_KEYS, "audience") if key in form})
     except ValueError:
@@ -483,7 +490,42 @@ async def settings_save(request: web.Request) -> web.Response:
     if sc["supervisor"] is None:
         watching.update({key: sc["watch"].settings()[key] for key in ("lan", "router")})
     await asyncio.to_thread(sc["watch"].save_settings, {**watching, "notify": str(form.get("watch_notify", ""))})
-    raise web.HTTPSeeOther("./settings?msg=settings_saved")
+    await asyncio.to_thread(sc["settings"].attest, "firewall", form.get("attest_firewall") == "1", datetime.now().astimezone())
+    judged = await _drop_marks(sc, {str(value) for value in form.getall("mark_shown", [])} - {str(value) for value in form.getall("mark", [])})
+    missing = await _keep_router_login(sc, str(form.get("user", "")).strip()[:128], str(form.get("secret", ""))[:256])
+    del form
+    if missing:  # a user name without any password
+        if as_json:
+            return web.json_response({"ok": False, "text": texts.t("web.err_router_empty"), "detail": ""})
+        raise web.HTTPSeeOther("./settings?msg=err_router_empty#router")
+    if not test:
+        raise web.HTTPSeeOther("./settings?msg=" + ("marks_saved" if judged else "settings_saved"))
+    if await asyncio.to_thread(sc["router_login"].load) is None:
+        if as_json:
+            return web.json_response({"ok": False, "text": texts.t("web.err_router_empty"), "detail": ""})
+        raise web.HTTPSeeOther("./settings?msg=err_router_empty#router")
+    try:
+        data = await _query_router(sc, await _router_target(sc))
+        sc["router_test"] = {"ok": True, "model": data["model"], "version": data["software_version"], "count": len(data["mappings"])}
+    except RouterError as err:
+        _LOGGER.warning("router test failed: %s (%s)", err, err.detail)
+        sc["router_test"] = {"ok": False, "message": _router_message(sc["texts"], str(err)), "detail": err.detail}
+    if as_json:
+        result = sc["router_test"]
+        if not result["ok"]:
+            return web.json_response({"ok": False, "text": result["message"], "detail": texts.t("web.err_detail", detail=result["detail"]) if result["detail"] else ""})
+        version = texts.t("web.router_test_version", version=result["version"]) if result["version"] else ""
+        return web.json_response({"ok": True, "text": texts.t("web.router_test_ok", count=result["count"]), "detail": ", ".join(filter(None, (result["model"], version)))})
+    raise web.HTTPSeeOther("./settings#router")
+
+
+async def _keep_router_login(sc: dict[str, Any], user: str, secret: str) -> bool:
+    """Router login: stored encrypted, never shown again. An empty password keeps the stored one. True = a password is missing."""
+    vault: RouterLogin = sc["router_login"]
+    stored = await asyncio.to_thread(vault.load)
+    if secret or (stored is not None and user != stored[0]):
+        await asyncio.to_thread(vault.save, user, secret or (stored[1] if stored else ""))
+    return bool(user) and not secret and stored is None
 
 
 def _marks(sc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -504,66 +546,28 @@ def _marks(sc: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(rows.values(), key=lambda row: (row["title"], row["label"]))
 
 
-async def settings_marks(request: web.Request) -> web.Response:
-    """Keep the ticked marks, drop the others. The newest report is judged anew at once."""
-    sc = request.app[APP]
-    kept = {str(value) for value in (await request.post()).getall("mark", [])}
-    remove = {token for row in _marks(sc) if row["value"] not in kept for token in row["tokens"]}
-    if remove:
-        await asyncio.to_thread(sc["accepted"].change, {}, remove, datetime.now().astimezone())
-        latest = sc["store"].ids()[:1]
-        try:
-            facts = sc["store"].facts(latest[0]) if latest else None
-        except web.HTTPNotFound:
-            facts = None
-        if facts and set(facts.get("accepted") or []) & remove:
-            facts["accepted"] = sorted(set(facts["accepted"]) - remove)
-            await _evaluate_again(sc, latest[0], facts)
-    raise web.HTTPSeeOther("../settings?msg=marks_saved#markiert")
+async def _drop_marks(sc: dict[str, Any], gone: set[str]) -> bool:
+    """Drop the marks of these rows. True = the newest report was judged anew."""
+    remove = {token for row in _marks(sc) if row["value"] in gone for token in row["tokens"]}
+    if not remove:
+        return False
+    await asyncio.to_thread(sc["accepted"].change, {}, remove, datetime.now().astimezone())
+    latest = sc["store"].ids()[:1]
+    try:
+        facts = sc["store"].facts(latest[0]) if latest else None
+    except web.HTTPNotFound:
+        facts = None
+    if not facts or not set(facts.get("accepted") or []) & remove:
+        return False
+    facts["accepted"] = sorted(set(facts["accepted"]) - remove)
+    await _evaluate_again(sc, latest[0], facts)
+    return True
 
 
 async def settings_router(request: web.Request) -> web.Response:
-    """Router login: stored encrypted, never shown again. action=test also tries it.
-
-    A test asked for as JSON answers with its result, for the dialog that waits for it.
-    """
-    sc = request.app[APP]
-    texts: Texts = sc["texts"]
-    as_json = "application/json" in request.headers.get("Accept", "")
-    vault: RouterLogin = sc["router_login"]
-    form = await request.post()
-    action = form.get("do")
-    if action == "clear":
-        await asyncio.to_thread(vault.clear)
-        raise web.HTTPSeeOther("../settings?msg=router_cleared#router")
-    await asyncio.to_thread(sc["settings"].attest, "firewall", form.get("attest_firewall") == "1", datetime.now().astimezone())
-    user, secret = str(form.get("user", "")).strip()[:128], str(form.get("secret", ""))[:256]
-    if not secret:  # an empty field keeps the stored password
-        stored = await asyncio.to_thread(vault.load)
-        if stored is None:
-            if action == "save" and not user:  # only the statement below the login was changed
-                raise web.HTTPSeeOther("../settings?msg=router_saved#router")
-            if as_json and action == "test":
-                return web.json_response({"ok": False, "text": texts.t("web.err_router_empty"), "detail": ""})
-            raise web.HTTPSeeOther("../settings?msg=err_router_empty#router")
-        secret = stored[1]
-    await asyncio.to_thread(vault.save, user, secret)
-    del secret, form
-    if action != "test":
-        raise web.HTTPSeeOther("../settings?msg=router_saved#router")
-    try:
-        data = await _query_router(sc, await _router_target(sc))
-        sc["router_test"] = {"ok": True, "model": data["model"], "version": data["software_version"], "count": len(data["mappings"])}
-    except RouterError as err:
-        _LOGGER.warning("router test failed: %s (%s)", err, err.detail)
-        sc["router_test"] = {"ok": False, "message": _router_message(sc["texts"], str(err)), "detail": err.detail}
-    if as_json:
-        test = sc["router_test"]
-        if not test["ok"]:
-            return web.json_response({"ok": False, "text": test["message"], "detail": texts.t("web.err_detail", detail=test["detail"]) if test["detail"] else ""})
-        version = texts.t("web.router_test_version", version=test["version"]) if test["version"] else ""
-        return web.json_response({"ok": True, "text": texts.t("web.router_test_ok", count=test["count"]), "detail": ", ".join(filter(None, (test["model"], version)))})
-    raise web.HTTPSeeOther("../settings#router")
+    """Forget the router login."""
+    await asyncio.to_thread(request.app[APP]["router_login"].clear)
+    raise web.HTTPSeeOther("../settings?msg=router_cleared#router")
 
 
 def _rule_counts(rules: dict[str, Any]) -> dict[str, int]:
@@ -1194,7 +1198,6 @@ def create_app(
             web.get("/settings", settings_page),
             web.post("/settings", settings_save),
             web.post("/settings/router", settings_router),
-            web.post("/settings/marks", settings_marks),
             web.get("/rules", rules_page),
             web.post("/rules", rules_check),
             web.get("/help", help_page),

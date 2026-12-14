@@ -27,6 +27,9 @@ _SOURCE_REASONS = (
     ("online", "needs_online"),
 )
 
+# Checks a statement of the user stands in for while they cannot run.
+_STATED = {"RTR-01": "firewall", "RTR-02": "firewall"}
+
 
 def rule(check_id: str) -> Callable[[RuleFunc], RuleFunc]:
     def register(func: RuleFunc) -> RuleFunc:
@@ -210,6 +213,15 @@ class Ctx:
             check_id=check_id, status="ok", key="ok", evidence=self.texts.t(f"findings.{check_id}.ok", **params)
         )
 
+    def stated(self, check_id: str) -> Finding | None:
+        """The user's statement about the system, taken as passed. None = nothing stated for this check."""
+        topic = _STATED.get(check_id, "")
+        day = str((self.facts.get("attested") or {}).get(topic) or "")
+        if not day:
+            return None
+        date = ".".join(reversed(day.split("-")))
+        return Finding(check_id=check_id, status="ok", key="attested", evidence=self.texts.t(f"ui.attested_{topic}", date=date))
+
     def not_checked(self, check_id: str, reason: str, **params: Any) -> Finding:
         return Finding(
             check_id=check_id, status="not_checked", key=reason, reason=self.texts.t(f"reasons.{reason}", **params)
@@ -233,7 +245,7 @@ def run(facts: dict[str, Any], rules: dict[str, Any], texts: Texts, now: datetim
         func = _REGISTRY.get(check_id)
         missing = [reason for source, reason in _SOURCE_REASONS if source in check["needs"] and source not in available]
         if func is None or missing:
-            found = [ctx.not_checked(check_id, missing[0] if missing else "not_implemented")]
+            found = [ctx.stated(check_id) or ctx.not_checked(check_id, missing[0] if missing else "not_implemented")]
         else:
             try:
                 found = func(ctx) or [ctx.ok(check_id)]
