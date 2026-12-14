@@ -32,7 +32,6 @@ Links steht das Menü. Am Telefon klappt es über ☰ in der Kopfleiste auf.
 | Übersicht | Security Score der letzten Prüfung, Live Score des Wächters, neue Prüfung starten |
 | Bericht | der neueste Bericht |
 | Archiv | die letzten 30 Berichte |
-| Änderungen | was die App an der Anlage geändert hat, mit Rücknahme |
 | Wächter | Meldungen, wenn an der Anlage etwas neu ist |
 | Einstellungen | Angaben zur Anlage, Umfang, automatische Prüfung, Wächter, Router-Zugang |
 | Regelwerk | Stand und Herkunft der Regeln |
@@ -157,7 +156,9 @@ Der Text neben dem Schild nennt den Grund, etwa „Kritische Meldungen offen“ 
 
 In der App: Menü › Bericht
 
-<!-- bild: bericht | Bericht mit aufgeklappter Zusammenfassung -->
+<!-- bild: bericht | Bericht mit der Karte Änderungen der App und aufgeklappter Zusammenfassung -->
+
+Hat die App aus diesem Bericht heraus etwas geändert, steht darüber die Karte „Änderungen der App“, siehe [Änderungen](#aenderungen).
 
 Der Bericht besteht aus Abschnitten. Ein Klick auf die Überschrift klappt einen Abschnitt auf oder zu; zuerst ist die Zusammenfassung offen.
 
@@ -182,7 +183,7 @@ Im Inventar lassen sich die Tabellen Konten, Geräte, Apps und Geräte im Heimne
 - **Betrifft**: welche Konten, Geräte oder Apps.
 - **Risiko**: was passieren kann.
 - **Maßnahme**: was zu tun ist.
-- **Beheben** oder **Anleitung** führt zur Seite des Befunds, siehe [Beheben](#beheben).
+- **Beheben** oder **Anleitung** führt zur Seite des Befunds, siehe [Beheben](#beheben). Hat die App den Befund geändert, heißt der Knopf **Änderung**.
 
 Die Haken bei den Maßnahmen merkt sich der Browser. An der Anlage ändern sie nichts.
 
@@ -196,13 +197,13 @@ Ein Bericht beschreibt den Aufbau der Anlage. Er gehört nicht in öffentliche F
 
 In der App: Menü › Archiv
 
-Die letzten 30 Berichte, der neueste oben. Der Punkt vor dem Datum zeigt die Ampel.
+Die letzten 30 Berichte, der neueste oben. Der Punkt vor dem Datum zeigt die Ampel. Die Spalte „Änderungen der App“ zählt, was die App aus diesem Bericht heraus geändert hat, sonst steht dort „keine“.
 
 <!-- bild: archiv | Archiv mit einem Bericht -->
 
 - Doppelklick auf eine Zeile oder **Öffnen** zeigt den Bericht.
 - Am PC: mit <kbd>Tab</kbd> in die Liste, mit <kbd>↑</kbd> <kbd>↓</kbd> die Zeile wählen, <kbd>Enter</kbd> öffnet.
-- **Löschen** entfernt einen Bericht nach einer Rückfrage.
+- **Löschen** entfernt einen Bericht nach einer Rückfrage, mit seinen [Änderungen](#aenderungen).
 
 ## Beheben
 
@@ -215,6 +216,7 @@ Befunde, die sich in der App ändern oder mit einer Anleitung abarbeiten lassen,
 1. Im Bericht beim Befund **Beheben** drücken. → Die Seite zeigt, was vorher und nachher eingestellt ist, und die Folgen.
 2. Auswählen, was geändert werden soll, und den Haken bei „Ich habe die Änderung und ihre Folgen gelesen“ setzen.
 3. **Jetzt ändern** drücken. → Ein Dialog zeigt, dass die Änderung läuft, dann ihr Ergebnis. Die App prüft gleich nach.
+4. **Schließen** drücken. → Die Seite des Befunds bleibt offen. Unter dem Befund steht jetzt die Karte „Änderung der App“, siehe [Änderungen](#aenderungen).
 
 Die App ändert selbst:
 
@@ -229,7 +231,7 @@ Die App ändert selbst:
 
 Gut zu wissen:
 
-- **Anmeldesperre**: Home Assistant startet neu. Danach die App öffnen und die Änderung innerhalb von fünf Minuten bestätigen.
+- **Anmeldesperre**: Home Assistant startet neu. Danach die App öffnen und auf der Seite des Befunds innerhalb von fünf Minuten **Bestätigen** drücken.
 - **Backups**: geht nur, wenn in Home Assistant ein Schlüssel für Backups festgelegt ist. Gilt für neue Backups.
 - **Administratoren**: Der Besitzer und das eigene Konto stehen nicht zur Auswahl.
 - **SSH**: geht nur, wenn in der SSH-App ein Schlüssel hinterlegt ist. Die SSH-App startet neu.
@@ -256,11 +258,24 @@ Alle Markierungen stehen unter Einstellungen in der Karte [Als unproblematisch m
 
 ### Änderungen
 
-In der App: Menü › Änderungen
+In der App: im Bericht beim Befund **Änderung**
 
-<!-- bild: aenderungen | Änderungen mit Rücknahme -->
+<!-- bild: aenderungen | Seite eines Befunds mit der Änderung der App -->
 
-Was die App an der Anlage geändert hat, mit Vorher und Nachher. **Rückgängig** nimmt eine Änderung nach einer Rückfrage zurück. Passwörter und Schlüssel stehen dort nie. Im Bericht tragen erledigte Befunde den Vermerk „behoben am“; die Punktzahl ändert sich erst mit einer neuen Prüfung.
+Unter dem Befund steht die Karte „Änderung der App“: wann geändert wurde, der Stand und je Einstellung Vorher und Nachher. Passwörter und Schlüssel stehen dort nie.
+
+| Stand | Bedeutung |
+|---|---|
+| geändert | die Änderung gilt |
+| wartet auf Bestätigung | **Bestätigen** drücken, sonst nimmt Home Assistant sie zurück |
+| zurückgenommen | mit **Rückgängig** zurückgenommen |
+| von Home Assistant zurückgenommen | nicht rechtzeitig bestätigt |
+
+- **Rückgängig** nimmt die Änderung nach einer Rückfrage zurück. Danach steht dort wieder das Formular zum Ändern. Geht das nicht, steht in der Karte „Lässt sich hier nicht zurücknehmen.“
+- Wartet eine Änderung auf Bestätigung, steht oben auf jeder Seite „Eine Änderung wartet auf Bestätigung.“ **Zum Befund** führt hin.
+- Im Bericht steht über dem Bericht die Karte „Änderungen der App“ mit ihrer Zahl. Je Änderung zeigt sie Befund, Zeit und Stand; **Öffnen** führt zur Seite des Befunds. Die Karte ist zu, außer eine Änderung wartet auf Bestätigung.
+- Der behobene Befund trägt im Bericht den Vermerk „behoben am“. Die Punktzahl ändert sich erst mit einer neuen Prüfung.
+- Eine Änderung wird mit ihrem Bericht gelöscht, von Hand im [Archiv](#archiv) oder wenn er aus den letzten 30 Berichten fällt. Zurücknehmen geht danach nur noch von Hand in Home Assistant.
 
 ## Wächter
 

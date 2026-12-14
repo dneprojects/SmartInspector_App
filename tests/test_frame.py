@@ -19,7 +19,7 @@ def test_help_topics_are_anchors_of_the_documentation():
     anchors = docs.anchors(docs.load())
     assert {"bedienung", "uebersicht", "umfang", "punktzahl", "bericht", "schweregrade", "gesamtwert", "archiv", "beheben", "aenderungen", "rechte-der-app", "einstellungen", "angaben-zur-anlage", "router-zugang", "optionen-der-app", "regelwerk", "regelwerk-aktualisieren", "online-abfragen"} <= anchors
     pages = sorted(p for p in TEMPLATES.glob("*.html.j2") if p.name != "base.html.j2")
-    assert len(pages) == 9
+    assert len(pages) == 8
     for page in pages:
         text = page.read_text(encoding="utf-8")
         own = re.findall(r"{% block help %}([^{]*){% endblock %}", text)
@@ -171,7 +171,7 @@ def test_form_rows_carry_the_row_class_of_the_shared_style():
 
 def test_fix_page_is_built_from_the_shared_components():
     text = _template("fix.html.j2")
-    assert 'class="card' not in text and text.count('<table class="hb-table hb-roomy">') == 2
+    assert 'class="card' not in text and text.count('<table class="hb-table hb-roomy">') == 3
     # the finding keeps the severity mark of the report inside a shared card
     assert '<h2><span class="hb-badge hb-sev-{{ finding.severity }}">' in text and "facts" not in text
     assert '<dl class="hb-kv hb-plain">' in text and '<dd class="hb-long"><strong>{{ finding.recommendation }}</strong></dd>' in text
@@ -184,7 +184,7 @@ def test_fix_page_is_built_from_the_shared_components():
     actions = text[text.index("{% block actions %}"):]
     assert 'form="fix" class="hb-btn hb-primary"' in actions and 'form="recheck" class="hb-btn hb-primary"' in actions
     assert 'id="recheck"><input type="hidden" name="csrf"' in text
-    assert text.count("hb-primary") == 2 and '<button type="submit" class="hb-btn" data-hb-save>{{ t("web.accept_save") }}</button>' in text
+    assert text.count("hb-primary") == 3 and '<button type="submit" class="hb-btn" data-hb-save>{{ t("web.accept_save") }}</button>' in text  # bar twice, confirming a change
 
 
 def test_settings_page_is_built_from_the_shared_components():
@@ -307,17 +307,24 @@ def test_archive_is_built_from_the_shared_components():
     assert '<button type="submit" form="del-{{ loop.index }}" class="hb-btn hb-danger">' in dialogs
 
 
-def test_changes_page_is_built_from_the_shared_components():
-    text = _template("fixes.html.j2")
-    assert 'class="card' not in text and 'class="badge' not in text
-    assert '<span class="hb-h2-end"><span class="hb-badge{{ states.get(e.state, "") }}">' in text
-    assert '<table class="hb-table hb-roomy">' in text and text.count('class="hb-buttons"') == 2
+def test_changes_stand_at_their_finding_and_report():
+    assert not (TEMPLATES / "fixes.html.j2").exists() and '"changes"' not in _template("base.html.j2")
+    text = _template("fix.html.j2")
+    card = text[text.index("{% for e in changes %}"):text.index("</section>\n{% endfor %}")]
+    assert '<section class="hb-card" data-help="aenderungen">' in card
+    assert '<span class="hb-h2-end"><span class="hb-badge{{ states.get(e.state, "") }}">' in card
+    assert '<table class="hb-table hb-roomy">' in card and card.count('class="hb-buttons"') == 2
     # taking a change back asks first
-    assert 'id="undo-{{ loop.index }}" class="hb-buttons">' in text and 'class="hb-btn hb-danger" data-hb-ask="ask-{{ loop.index }}"' in text
+    assert 'id="undo-{{ loop.index }}" class="hb-buttons">' in card and 'class="hb-btn hb-danger" data-hb-ask="ask-{{ loop.index }}"' in card
     dialogs = text[text.index("{% block dialogs %}"):]
     assert '<button type="submit" form="undo-{{ loop.index }}" class="hb-btn hb-danger">' in dialogs and 't("web.fix_undo_ask")' in dialogs
     # the request to confirm stands between the table and its button
-    assert text.index('<div class="hb-tablewrap">') < text.index('<div class="hb-note hb-warn">') < text.index('class="hb-btn hb-primary"')
+    assert card.index('<div class="hb-tablewrap">') < card.index('<div class="hb-note hb-warn">') < card.index('class="hb-btn hb-primary"')
+    # the report lists its changes above itself, folded; the archive counts them
+    view = _template("view.html.j2")
+    assert '<details class="hb-card" id="changes" data-help="aenderungen"' in view and view.index('id="changes"') < view.index('<iframe class="report"')
+    assert '<a class="hb-btn hb-sm hb-open" href="../fix/{{ report_id }}/{{ e.finding_id }}">' in view
+    assert '<th>{{ t("web.fix_changes") }}</th>' in _template("archive.html.j2")
 
 
 def test_app_stylesheet_holds_own_content_only():

@@ -411,7 +411,11 @@ async def _live(sc: dict[str, Any]) -> dict[str, Any]:
 
 async def archive(request: web.Request) -> web.Response:
     sc = request.app[APP]
-    return _page(request, "archive.html.j2", nav="archive", reports=sc["store"].listing(), keep=KEEP_REPORTS)
+    rows = sc["store"].listing()
+    shown = [str(e.get("report_id")) for e in sc["fixlog"].entries() if _shown(e)]
+    for row in rows:
+        row["changes"] = shown.count(row["id"])
+    return _page(request, "archive.html.j2", nav="archive", reports=rows, keep=KEEP_REPORTS)
 
 
 async def settings_page(request: web.Request) -> web.Response:
@@ -650,6 +654,7 @@ async def _run_scan(app: web.Application, options: ScanOptions, *, daily: bool =
         report_id = now.strftime("%Y%m%d-%H%M%S")
         before = await asyncio.to_thread(_last_score, sc["store"]) if daily else None
         await asyncio.to_thread(sc["store"].save, report_id, report, facts)
+        sc["fixlog"].keep(set(sc["store"].ids()))
         options.router_login = None
         try:
             await watcher.after_check(sc, facts, options, now)
@@ -701,6 +706,7 @@ async def view(request: web.Request) -> web.Response:
         created=_created(report_id),
         router_host=target[0] if target else None,
         has_tr064=bool((facts.get("router") or {}).get("tr064")),
+        changes=_changes(sc, report_id),
         router_login=(await asyncio.to_thread(sc["router_login"].load)) is not None,
         router_error=_router_message(sc["texts"], reason),
         router_detail=detail,
@@ -759,7 +765,9 @@ async def download(request: web.Request) -> web.Response:
 
 
 async def delete(request: web.Request) -> web.Response:
-    request.app[APP]["store"].delete(request.match_info["report_id"])
+    sc = request.app[APP]
+    sc["store"].delete(request.match_info["report_id"])
+    sc["fixlog"].keep(set(sc["store"].ids()))
     raise web.HTTPSeeOther("../archive")
 
 
@@ -798,18 +806,50 @@ async def _evaluate_again(sc: dict[str, Any], report_id: str, facts: dict[str, A
 # ---------------------------------------------------------------- fix mode
 
 
-def _pending(sc: dict[str, Any]) -> int:
-    """Changes that wait for the confirmation after the restart."""
-    return sum(1 for entry in sc["fixlog"].entries() if entry.get("state") == "pending_confirm")
+def _pending(sc: dict[str, Any]) -> str | None:
+    """Page of the finding whose change waits for the confirmation after the restart."""
+    for entry in sc["fixlog"].entries():
+        report_id, finding_id = str(entry.get("report_id")), str(entry.get("finding_id"))
+        if entry.get("state") == "pending_confirm" and _REPORT_ID.fullmatch(report_id) and _FINDING_ID.fullmatch(finding_id):
+            return f"fix/{report_id}/{finding_id}"
+    return None
+
+
+def _shown(entry: dict[str, Any]) -> bool:
+    """A change of the app, not the note of a finding that was looked at again."""
+    return bool(entry.get("changes")) or entry.get("state") == "pending_confirm"
+
+
+def _changes(sc: dict[str, Any], report_id: str, finding_id: str | None = None) -> list[dict[str, Any]]:
+    """What the app changed from this report, or for one of its findings, the newest first."""
+    from ..fixes.catalog import REGISTRY
+
+    rows = []
+    for entry in sc["fixlog"].of(report_id, finding_id):
+        if not _shown(entry):
+            continue
+        fix = REGISTRY.get(str(entry.get("fix_id")))
+        rows.append(
+            {
+                **entry,
+                "when": _when(entry.get("time")),
+                "can_undo": entry.get("state") == "applied" and bool(entry.get("undo")) and fix is not None,
+                "can_confirm": entry.get("state") == "pending_confirm" and fix is not None,
+            }
+        )
+    return rows
 
 
 def _actions(sc: dict[str, Any], report_id: str) -> dict[str, dict[str, str]]:
     """Button for every finding the fix mode can help with: its own change or a step list."""
     actions = {}
+    changed = {e["finding_id"] for e in _changes(sc, report_id) if e["state"] in ("applied", "pending_confirm")}
     for item in sc["store"].report(report_id)["findings"]:
         if item["status"] != "finding":
             continue
         kind = "auto" if fixes.find(item) else "guide" if fixes.guide(item, sc["texts"], sc["rules"]) else None
+        if kind == "auto" and item["id"] in changed:
+            kind = "done"
         if kind:
             actions[item["id"]] = {"href": f"../fix/{report_id}/{item['id']}", "label": sc["texts"].t(f"web.fix_button_{kind}")}
     return actions
@@ -866,6 +906,7 @@ async def fix_page(request: web.Request) -> web.Response:
             except fixes.FixError as err:
                 _LOGGER.warning("fix preview %s failed: %s %s", fix.fix_id, err.key, err.detail)
                 plan = fixes.Plan(possible=False, reason=err.key)
+    changes = _changes(sc, report_id, item["id"])
     reason = None
     if plan is not None and not plan.possible:
         reason = sc["texts"].get(f"fixes.reasons.{plan.reason}") or sc["texts"].t("fixes.reasons.failed")
@@ -879,6 +920,9 @@ async def fix_page(request: web.Request) -> web.Response:
         plan=plan,
         reason=reason,
         guide=guide,
+        changes=changes,
+        pending_here=any(e["can_confirm"] for e in changes),
+        in_app=sc["core"] is not None,
         # a report of an older version lists the devices without the marks
         needs_scan=item["check_id"] in MARKABLE and "entries" not in item,
     )
@@ -938,7 +982,7 @@ async def fix_apply(request: web.Request) -> web.Response:
     sc["fixlog"].add(now, fix.fix_id, item, report_id, outcome)
     if outcome.state == "applied":
         await asyncio.to_thread(sc["store"].mark, report_id, item["id"], {"at": now.isoformat(timespec="seconds"), "by": "fix"}, sc["texts"])
-    raise web.HTTPSeeOther(f"../../fixes?msg=fix_{outcome.message}")
+    raise web.HTTPSeeOther(f"{back}?msg=fix_{outcome.message}")
 
 
 async def fix_recheck(request: web.Request) -> web.Response:
@@ -964,24 +1008,6 @@ async def fix_recheck(request: web.Request) -> web.Response:
     sc["fixlog"].add(now, guide["fix_id"], item, report_id, outcome)
     await asyncio.to_thread(sc["store"].mark, report_id, item["id"], {"at": now.isoformat(timespec="seconds"), "by": "recheck"}, sc["texts"])
     raise web.HTTPSeeOther(f"{back}?msg=fix_recheck_ok")
-
-
-async def fix_log(request: web.Request) -> web.Response:
-    sc = request.app[APP]
-    from ..fixes.catalog import REGISTRY
-
-    rows = []
-    for entry in reversed(sc["fixlog"].entries()):
-        fix = REGISTRY.get(str(entry.get("fix_id")))
-        rows.append(
-            {
-                **entry,
-                "when": str(entry.get("time", ""))[:16].replace("T", " "),
-                "can_undo": entry.get("state") == "applied" and bool(entry.get("undo")) and fix is not None,
-                "can_confirm": entry.get("state") == "pending_confirm" and fix is not None,
-            }
-        )
-    return _page(request, "fixes.html.j2", nav="changes", entries=rows, in_app=sc["core"] is not None)
 
 
 def _when(value: Any) -> str:
@@ -1030,21 +1056,23 @@ async def _second_step(request: web.Request, action: str) -> web.Response:
     entry = sc["fixlog"].get(entry_id) if _ENTRY_ID.fullmatch(entry_id) else None
     fix = REGISTRY.get(str((entry or {}).get("fix_id")))
     wanted = "applied" if action == "undo" else "pending_confirm"
+    report_id, finding_id = str((entry or {}).get("report_id")), str((entry or {}).get("finding_id"))
+    known = bool(_REPORT_ID.fullmatch(report_id) and _FINDING_ID.fullmatch(finding_id)) and sc["store"].exists(report_id)
+    back = f"../fix/{report_id}/{finding_id}" if known else "../archive"  # the change stands at its finding
     if entry is None or fix is None or sc["core"] is None or entry.get("state") != wanted:
-        raise web.HTTPSeeOther("../fixes?msg=err_fix_failed")
+        raise web.HTTPSeeOther(f"{back}?msg=err_fix_failed")
     env = _env(request, str(entry.get("report_id")))
     now = datetime.now().astimezone()
     try:
         outcome = await (fix.undo(env, entry) if action == "undo" else fix.confirm(env, entry))
     except fixes.FixError as err:
         _LOGGER.warning("%s of %s failed: %s %s", action, fix.fix_id, err.key, err.detail)
-        raise web.HTTPSeeOther(f"../fixes?msg={_error_key(err, sc['texts'])}") from None
+        raise web.HTTPSeeOther(f"{back}?msg={_error_key(err, sc['texts'])}") from None
     sc["fixlog"].set_state(entry_id, outcome.state, now)
-    report_id, finding_id = str(entry.get("report_id")), str(entry.get("finding_id"))
-    if _REPORT_ID.fullmatch(report_id) and _FINDING_ID.fullmatch(finding_id):
+    if known:
         fixed = {"at": now.isoformat(timespec="seconds"), "by": "fix"} if outcome.state == "applied" else None
         await asyncio.to_thread(sc["store"].mark, report_id, finding_id, fixed, sc["texts"])
-    raise web.HTTPSeeOther(f"../fixes?msg=fix_{outcome.message}")
+    raise web.HTTPSeeOther(f"{back}?msg=fix_{outcome.message}")
 
 
 async def fix_undo(request: web.Request) -> web.Response:
@@ -1123,6 +1151,7 @@ def create_app(
         "name_reader": name_reader,
     }
     app[APP]["store"].drop_stored_pages()
+    app[APP]["fixlog"].keep(set(app[APP]["store"].ids()))
     app.add_routes(
         [
             web.get("/", index),
@@ -1146,7 +1175,6 @@ def create_app(
             web.post("/fix/{report_id}/{finding_id}", fix_apply),
             web.post("/recheck/{report_id}/{finding_id}", fix_recheck),
             web.post("/accept/{report_id}/{finding_id}", accept),
-            web.get("/fixes", fix_log),
             web.post("/undo/{entry_id}", fix_undo),
             web.post("/confirm/{entry_id}", fix_confirm),
             web.get("/watch", watch_page),

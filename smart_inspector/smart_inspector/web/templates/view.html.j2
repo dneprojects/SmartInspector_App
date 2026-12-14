@@ -3,6 +3,22 @@
 {% block state %}{% if nav != "report" %} data-hb-pagenav="off"{% endif %}{% endblock %}
 {% block content %}
 <div class="hb-pagehead"><h1>{{ t("web.report_from", created=created) }}</h1></div>
+{% if changes %}
+{% set states = {"applied": " hb-ok", "pending_confirm": " hb-warn"} %}
+<details class="hb-card" id="changes" data-help="aenderungen"{{ " open" if changes|selectattr("can_confirm")|list }}>
+  <summary><span>{{ t("web.fix_changes") }}</span><span class="hb-h2-end"><span class="hb-badge">{{ changes|length }}</span></span></summary>
+  <div class="hb-tablewrap">
+  <table class="hb-table hb-roomy" data-hb-open=".hb-open">
+    <thead><tr><th>{{ t("web.fix_finding") }}</th><th>{{ t("web.fix_changed_at") }}</th><th>{{ t("web.fix_state") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for e in changes %}
+    <tr><td>{{ e.title }}</td><td>{{ e.when }}</td><td><span class="hb-badge{{ states.get(e.state, "") }}">{{ t("web.fix_state_" ~ e.state) }}</span></td><td><div class="hb-buttons"><a class="hb-btn hb-sm hb-open" href="../fix/{{ report_id }}/{{ e.finding_id }}">{{ t("web.open") }}</a></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
 <iframe class="report" id="report" data-help="bericht" src="../report/{{ report_id }}?embed=1{% if go %}#go-{{ go }}{% endif %}" title="{{ t("ui.product") }}"></iframe>
 {% if router_host and (router_error or not has_tr064) %}
 <details class="hb-card" id="router" data-help="router-zugang"{{ " open" if router_error }}>

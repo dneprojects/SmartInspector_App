@@ -9,7 +9,7 @@
   {"name": "doc-befund", "url": "bericht-inhalt.html", "size": [1280, 2400], "run": "document.querySelectorAll('details.hb-card').forEach(d => d.open = false); document.querySelector('details[data-help=\"schweregrade\"]').open = true; document.querySelector('details[data-id=\"F-0001\"]').open = true", "clip": "details[data-id=\"F-0001\"]", "margin": 12},
   {"name": "doc-anleitung", "url": "beheben-f-0001.html", "size": [1280, 640]},
   {"name": "doc-beheben", "url": "dialog-beheben.html"},
-  {"name": "doc-aenderungen", "url": "aenderungen-geaendert.html"},
+  {"name": "doc-aenderungen", "url": "beheben-geaendert.html"},
   {"name": "doc-archiv", "url": "archiv.html", "size": [1280, 440]},
   {"name": "doc-waechter", "url": "waechter.html"},
   {"name": "doc-automatik", "url": "einstellungen.html", "size": [1280, 1600], "run": "document.getElementById('automatik').open = true", "clip": "#automatik", "margin": 12},

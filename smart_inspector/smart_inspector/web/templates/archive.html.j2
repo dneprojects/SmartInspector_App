@@ -9,12 +9,13 @@
   {% if reports %}
   <div class="hb-tablewrap">
   <table class="hb-table hb-roomy" data-hb-open=".hb-open">
-    <thead><tr><th>{{ t("web.archive_created") }}</th><th>{{ t("web.archive_result") }}</th><th></th></tr></thead>
+    <thead><tr><th>{{ t("web.archive_created") }}</th><th>{{ t("web.archive_result") }}</th><th>{{ t("web.fix_changes") }}</th><th></th></tr></thead>
     <tbody>
     {% for r in reports %}
     <tr>
       <td>{% if r.summary %}<span class="hb-dot{{ dots.get(r.summary.light, "") }}"></span> {% endif %}{{ r.created }}</td>
       <td>{% if r.summary %}{{ r.summary.score }} {{ t("ui.score") }}, {{ r.summary.findings }} {{ t("ui.findings") }}{% endif %}</td>
+      <td>{% if r.changes %}{{ r.changes }}{% else %}<span class="hb-muted">{{ t("web.fix_changes_none") }}</span>{% endif %}</td>
       <td>
         <form method="post" action="delete/{{ r.id }}" id="del-{{ loop.index }}" class="hb-buttons"><input type="hidden" name="csrf" value="{{ csrf }}">
           <a class="hb-btn hb-sm hb-open" href="view/{{ r.id }}">{{ t("web.open") }}</a>

@@ -475,11 +475,21 @@ def test_ui_fix_backup_encryption_with_log_and_undo(config, tmp_path, rules):
                 assert forged.headers["Location"] == "../../?msg=err_form" and state["calls"] == []
 
                 done = await client.post(url, data={"csrf": _csrf(page), "understood": "1"}, allow_redirects=False)
-                assert done.headers["Location"] == "../../fixes?msg=fix_applied"
+                assert done.headers["Location"] == f"{url[1:].replace('fix/', '../../fix/', 1)}?msg=fix_applied"
                 assert state["backup"]["agents"][f"synology_dsm.{AGENT_SERIAL}"]["protected"] is True
 
-                log_page = await (await client.get("/fixes?msg=fix_applied")).text()
+                # the change stands at its finding, with the way back
+                log_page = await (await client.get(f"{url}?msg=fix_applied")).text()
                 assert "Geändert und geprüft." in log_page and "Rückgängig" in log_page and "synology_dsm" in log_page
+                assert "<h2>Änderung der App " in log_page and '<span class="hb-badge hb-ok">geändert</span>' in log_page
+                assert 'action="../../undo/' in log_page and "Jetzt ändern" not in log_page
+                # the report lists it, the archive counts it, the menu has no page for it
+                view = await (await client.get(f"/view/{report_id}")).text()
+                assert "<span>Änderungen der App</span>" in view and f'href="../fix/{report_id}/{item["id"]}">Öffnen</a>' in view
+                assert f'href="../fix/{report_id}/{item["id"]}" target="_parent">Änderung</a>' in await (await client.get(f"/report/{report_id}?embed=1")).text()
+                archive = await (await client.get("/archive")).text()
+                assert "<th>Änderungen der App</th>" in archive and "<td>1</td>" in archive
+                assert (await client.get("/fixes")).status == 404 and 'href="./fixes"' not in archive
                 stored = (tmp_path / "data" / "fixlog.json").read_text(encoding="utf-8")
                 assert AGENT_SERIAL not in stored and BACKUP_KEY not in stored
 
@@ -493,11 +503,19 @@ def test_ui_fix_backup_encryption_with_log_and_undo(config, tmp_path, rules):
 
                 entry_id = json.loads(stored)[0]["id"]
                 undone = await client.post(f"/undo/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
-                assert undone.headers["Location"] == "../fixes?msg=fix_undone"
+                assert undone.headers["Location"] == f"..{url}?msg=fix_undone"
                 assert state["backup"]["agents"][f"synology_dsm.{AGENT_SERIAL}"]["protected"] is False
                 assert "behoben am" not in await (await client.get(f"/report/{report_id}")).text()
+                after = await (await client.get(url)).text()
+                assert '<span class="hb-badge">zurückgenommen</span>' in after and "Jetzt ändern" in after and 'action="../../undo/' not in after
+                assert ">Beheben</a>" in await (await client.get(f"/report/{report_id}?embed=1")).text()
                 again = await client.post(f"/undo/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
-                assert again.headers["Location"] == "../fixes?msg=err_fix_failed"
+                assert again.headers["Location"] == f"..{url}?msg=err_fix_failed"
+                # an entry goes with its report
+                await client.post(f"/delete/{report_id}", data={"csrf": _csrf(log_page)})
+                assert json.loads((tmp_path / "data" / "fixlog.json").read_text(encoding="utf-8")) == []
+                gone = await client.post(f"/undo/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
+                assert gone.headers["Location"] == "../archive?msg=err_fix_failed"
         finally:
             await core.close()
             await supervisor.close()
@@ -535,13 +553,13 @@ def test_ui_installer_account_with_choice(config, tmp_path, rules):
                 assert '<option value="local" selected>nur im Heimnetz</option>' in page
                 assert '<option value="off">abgeschaltet</option>' in page
                 done = await client.post(url, data={"csrf": _csrf(page), "understood": "1", "mode": "off"}, allow_redirects=False)
-                assert done.headers["Location"] == "../../fixes?msg=fix_applied"
+                assert done.headers["Location"] == f"../..{url}?msg=fix_applied"
                 assert state["users"][-1]["is_active"] is False
-                log_page = await (await client.get("/fixes")).text()
+                log_page = await (await client.get(url)).text()
                 assert "Installateur" in log_page and "abgeschaltet" in log_page and "Rückgängig" in log_page
                 entry_id = json.loads((tmp_path / "data" / "fixlog.json").read_text(encoding="utf-8"))[0]["id"]
                 undone = await client.post(f"/undo/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
-                assert undone.headers["Location"] == "../fixes?msg=fix_undone"
+                assert undone.headers["Location"] == f"..{url}?msg=fix_undone"
                 assert state["users"][-1]["is_active"] is True
         finally:
             await core.close()
@@ -568,19 +586,23 @@ def test_ui_login_threshold_waits_for_confirmation(config, tmp_path, rules):
                 page = await (await client.get(url)).text()
                 assert 'name="threshold"' in page and "startet sofort neu" in page
                 sent = await client.post(url, data={"csrf": _csrf(page), "understood": "1", "threshold": "6"}, allow_redirects=False)
-                assert sent.headers["Location"] == "../../fixes?msg=fix_restarting"
+                assert sent.headers["Location"] == f"../..{url}?msg=fix_restarting"
                 assert "behoben am" not in await (await client.get(f"/report/{report_id}")).text()
 
                 index = await (await client.get("/")).text()
-                assert "wartet auf Bestätigung" in index
-                log_page = await (await client.get("/fixes")).text()
+                assert f'Eine Änderung wartet auf Bestätigung. <a href="./fix/{report_id}/{item["id"]}">Zum Befund</a>' in index
+                log_page = await (await client.get(url)).text()
+                # the page of the finding asks itself
+                assert "Eine Änderung wartet auf Bestätigung." not in log_page and 'action="../../confirm/' in log_page
+                assert '<span class="hb-badge hb-warn">wartet auf Bestätigung</span>' in log_page
+                assert '<details class="hb-card" id="changes" data-help="aenderungen" open>' in await (await client.get(f"/view/{report_id}")).text()
                 entry_id = json.loads((tmp_path / "data" / "fixlog.json").read_text(encoding="utf-8"))[0]["id"]
                 early = await client.post(f"/confirm/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
-                assert early.headers["Location"] == "../fixes?msg=err_fix_not_restarted"
+                assert early.headers["Location"] == f"..{url}?msg=err_fix_not_restarted"
 
                 state["http"]["active_config_type"] = "pending"
                 confirmed = await client.post(f"/confirm/{entry_id}", data={"csrf": _csrf(log_page)}, allow_redirects=False)
-                assert confirmed.headers["Location"] == "../fixes?msg=fix_confirmed"
+                assert confirmed.headers["Location"] == f"..{url}?msg=fix_confirmed"
                 assert state["http"]["stable"]["login_attempts_threshold"] == 6
                 assert "behoben am" in await (await client.get(f"/report/{report_id}")).text()
                 assert "wartet auf Bestätigung" not in await (await client.get("/")).text()

@@ -181,6 +181,18 @@ class FixLog:
         self._write([*entries, entry])
         return entry
 
+    def of(self, report_id: str, finding_id: str | None = None) -> list[dict[str, Any]]:
+        """Entries of a report, or of one of its findings, the newest first."""
+        found = [e for e in self.entries() if e.get("report_id") == report_id and finding_id in (None, e.get("finding_id"))]
+        return found[::-1]
+
+    def keep(self, report_ids: set[str]) -> None:
+        """An entry goes with its report."""
+        entries = self.entries()
+        left = [e for e in entries if e.get("report_id") in report_ids]
+        if len(left) != len(entries):
+            self._write(left)
+
     def get(self, entry_id: str) -> dict[str, Any] | None:
         return next((e for e in self.entries() if e.get("id") == entry_id), None)
 

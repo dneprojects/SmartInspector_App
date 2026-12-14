@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.5
+
+- Menüpunkt „Änderungen“ entfernt; die Änderung der App steht mit „Rückgängig“ und „Bestätigen“ auf der Seite des Befunds.
+- Bericht: aufklappbare Karte „Änderungen der App“; Archiv: Spalte „Änderungen der App“.
+- Änderungen werden zusammen mit ihrem Bericht gelöscht.
+
 ## 0.9.4
 
 - Habitron UI 0.56.1, Wartedialog daraus.
