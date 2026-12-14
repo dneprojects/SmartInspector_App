@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import json
 import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -118,7 +119,7 @@ def classify_http(
         return "unknown"
     server = str(headers.get("Server") or "").lower()
     if any(name.lower() in server for name in open_servers):
-        return "none"  # these devices answer 401 once a password is set
+        return "none"  # first guess, the info page of the device decides
     if "<script" in text and len(_visible_text(body)) < min_text:
         return "unclear"  # empty shell filled by script, a login may follow
     return "none"
@@ -178,10 +179,36 @@ async def probe_http(
                         open_servers=rules["open_server_signatures"],
                         min_text=rules["thresholds"]["http_min_visible_text"],
                     )
-                    return _http_result(scheme, resp.status, auth, _title(body), resp.headers)
+                    result = _http_result(scheme, resp.status, auth, _title(body), resp.headers)
+                    stated = None
+                    if 200 <= resp.status < 300:
+                        stated = await _device_auth(session, f"{scheme}://{host}:{port}", resp.headers, rules, timeout)
+                    return {**result, "auth": stated or auth}
             return _http_result(scheme, 0, "redirect", None, {})
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, LookupError):
             continue
+    return None
+
+
+async def _device_auth(
+    session: aiohttp.ClientSession, base: str, headers: Any, rules: dict[str, Any], timeout: float
+) -> str | None:
+    """What a device states about its own login. None = the rule set names no info page for this server."""
+    server = str(headers.get("Server") or "").lower()
+    for item in rules.get("device_info_probes") or []:
+        if item["server"].lower() not in server:
+            continue
+        try:
+            async with session.get(
+                base + item["path"], allow_redirects=False, ssl=False, timeout=aiohttp.ClientTimeout(total=timeout)
+            ) as resp:
+                info = json.loads(await _read_body(resp)) if resp.status == 200 else None
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
+            info = None
+        for field in item["auth_fields"]:
+            if isinstance(info, dict) and isinstance(info.get(field), bool):
+                return "login" if info[field] else "none"
+        return "unclear"
     return None
 
 
@@ -316,6 +343,7 @@ async def scan_host(
     rules: dict[str, Any],
     *,
     addons: list[dict[str, Any]] | None = None,
+    integrations: Iterable[str] = (),
     core_port: int = 8123,
     ports: Iterable[int] | None = None,
     progress: Progress | None = None,
@@ -335,6 +363,10 @@ async def scan_host(
 
     attributed = addon_ports(addons, rules.get("addon_host_ports"))
     known = {int(port): label for port, label in rules["host_known_ports"].items()}
+    domains = set(integrations)
+    for item in rules.get("integration_host_ports") or []:  # ports an integration of the core opens
+        if item["domain"] in domains:
+            known.update({int(port): label for port, label in item["ports"].items()})
     known[core_port] = "core"
     probe_limit = rules["thresholds"]["host_probe_max_ports"]
     entries = []

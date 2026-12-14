@@ -83,7 +83,7 @@ def test_title_drops_comments_and_placeholders():
 
 def test_http_probe_variants(rules):
     async def go() -> dict[str, dict]:
-        kinds = ("open", "login", "basic", "forbidden", "shell", "shelly", "slow_login", "redirect_out")
+        kinds = ("open", "login", "basic", "forbidden", "shell", "shelly", "shelly_locked", "shelly_mute", "slow_login", "redirect_out")
         servers = {kind: await serve(page_app(kind)) for kind in kinds}
         try:
             async with netscan._session() as session:
@@ -99,6 +99,8 @@ def test_http_probe_variants(rules):
     assert result["forbidden"]["auth"] == "forbidden"
     assert result["shell"]["auth"] == "unclear" and result["shell"]["title"] == "Player"
     assert result["shelly"]["auth"] == "none"
+    assert result["shelly_locked"]["auth"] == "login" and result["shelly_locked"]["title"] == "Player"
+    assert result["shelly_mute"]["auth"] == "unclear"  # no info page, the start page alone tells nothing
     assert result["slow_login"]["auth"] == "login"  # the whole body is read, not only the first chunk
     assert result["redirect_out"]["auth"] == "redirect"  # not followed to another machine
 
@@ -194,6 +196,26 @@ def test_scan_host_maps_ports_to_addons(rules):
     assert by_port[page]["http"]["auth"] == "none"
     assert by_port[login]["label"] == "core" and by_port[login]["addon"] is None  # stopped add-on owns nothing
     assert by_port[mqtt]["kind"] == "mqtt" and by_port[mqtt]["mqtt_anonymous"] is True
+
+
+def test_port_of_an_integration_is_named_only_with_that_integration(rules):
+    assert {"domain": "esphome", "ports": {"6054": "esphome"}} in rules["integration_host_ports"]
+
+    async def go() -> tuple[dict, dict]:
+        dial_in = await RawServer().start()
+        local = copy.deepcopy(rules)
+        local["integration_host_ports"] = [{"domain": "esphome", "ports": {str(dial_in.port): "esphome"}}]
+        try:
+            return (
+                await netscan.scan_host(HOST, local, integrations=["zha", "esphome"], ports=[dial_in.port]),
+                await netscan.scan_host(HOST, local, integrations=["zha"], ports=[dial_in.port]),
+            )
+        finally:
+            await dial_in.close()
+
+    with_esphome, without = asyncio.run(go())
+    assert [p["label"] for p in with_esphome["open"]] == ["esphome"]
+    assert [p["label"] for p in without["open"]] == [None]
 
 
 def _free_port() -> int:

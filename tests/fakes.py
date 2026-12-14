@@ -135,7 +135,7 @@ async def serve(app: web.Application, host: str = "127.0.0.1") -> TestServer:
 
 
 def page_app(kind: str) -> web.Application:
-    """open | login | basic | forbidden | shell | shelly | slow_login | redirect_out"""
+    """open | login | basic | forbidden | shell | shelly | shelly_locked | shelly_mute | slow_login | redirect_out"""
     shell = '<html><head><title>Player: {{ name }}</title><script src="app.js"></script></head><body><div id="app"></div></body></html>'
 
     async def handler(request: web.Request) -> web.Response:
@@ -150,8 +150,13 @@ def page_app(kind: str) -> web.Application:
             return web.Response(status=403)
         if kind == "shell":  # single-page app: nothing visible until the script ran
             return web.Response(text=shell, content_type="text/html")
-        if kind == "shelly":  # same kind of shell, but this server answers 401 once a password is set
-            return web.Response(text=shell, content_type="text/html", headers={"Server": "ShellyHTTP/1.0.0"})
+        if kind.startswith("shelly"):  # same shell with or without a password, the info page tells
+            server = {"Server": "ShellyHTTP/1.0.0"}
+            if request.path == "/shelly":
+                if kind == "shelly_mute":
+                    return web.Response(status=404, headers=server)
+                return web.json_response({"gen": 2, "app": "Plus2PM", "auth_en": kind == "shelly_locked"}, headers=server)
+            return web.Response(text=shell, content_type="text/html", headers=server)
         if kind == "slow_login":  # the login form arrives in a later chunk
             resp = web.StreamResponse(headers={"Content-Type": "text/html"})
             await resp.prepare(request)

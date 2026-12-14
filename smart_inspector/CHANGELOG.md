@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.9
+
+- Offene Ports am Host: Port 6054 mit Namen, wenn die Integration ESPHome eingerichtet ist.
+- Weboberflächen von Shelly-Geräten: Ob ein Passwort gesetzt ist, liest die App aus der Geräteauskunft `/shelly`.
+- Regelwerk 2026.12.13.
+
 ## 0.9.8
 
 - Befunde zu offenen Ports und Weboberflächen am Host: einzelne Einträge lassen sich als unproblematisch markieren, mit Anleitung für offene Ports am Host.

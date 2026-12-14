@@ -105,6 +105,7 @@ async def run_scan(
             network["address"],
             rules,
             addons=facts["addons"],
+            integrations=[row["domain"] for row in facts["integrations"] or []],
             core_port=core_port,
             ports=options.host_port_list,
             progress=progress,

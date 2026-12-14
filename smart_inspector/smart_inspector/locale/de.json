@@ -1332,7 +1332,8 @@
     "vnc": "VNC",
     "rpcbind": "RPC-Dienst des Systems",
     "wsd": "Netzwerkerkennung (Samba)",
-    "go2rtc": "Kamera-Streams (Home Assistant)"
+    "go2rtc": "Kamera-Streams (Home Assistant)",
+    "esphome": "ESPHome-Geräte (Home Assistant)"
   },
   "ports": {
     "ftp": "FTP",

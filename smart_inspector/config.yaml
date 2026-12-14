@@ -2,7 +2,7 @@
 # https://developers.home-assistant.io/docs/apps/configuration
 name: "Smart Inspector"
 description: "Prüft Home Assistant, Apps und auf Wunsch das Heimnetz. Alles bleibt lokal, geändert wird nur nach Bestätigung."
-version: "0.9.8"
+version: "0.9.9"
 slug: "smart_inspector"
 url: "https://github.com/dneprojects/SmartInspector_App"
 arch:
