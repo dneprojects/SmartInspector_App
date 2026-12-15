@@ -1,0 +1,12 @@
+{% extends "base.html.j2" %}
+{% block help %}dokumentation{% endblock %}
+{% block content %}
+<div class="hb-pagehead"><h1>{{ t("web.nav_help") }}</h1></div>
+<section class="hb-card">
+  <h2>{{ t("web.docs_manuals") }}</h2>
+  <dl class="hb-kv hb-plain">
+    <dt><a href="{{ root }}help">{{ t("web.title") }}</a></dt><dd>{{ t("web.docs_manual_text") }}</dd>
+    <dt><a href="{{ root }}licenses">{{ t("web.licenses") }}</a></dt><dd>{{ t("web.licenses_text") }}</dd>
+  </dl>
+</section>
+{% endblock %}

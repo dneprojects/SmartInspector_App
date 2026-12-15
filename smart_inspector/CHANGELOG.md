@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.13
+
+- Menüpunkt und Seite „Regelwerk“ entfernt.
+- Dokumentation mit Handbuch und Lizenzinformation: Tabelle der Python-Pakete mit Lizenztext.
+
 ## 0.9.12
 
 - Befund „Steuer-Port am Host offen, App veraltet“: Anleitung „App aktualisieren“, Einträge lassen sich als unproblematisch markieren.

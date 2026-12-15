@@ -34,8 +34,15 @@ Links steht das Menü. Am Telefon klappt es über ☰ in der Kopfleiste auf.
 | Archiv | die letzten 30 Berichte |
 | Wächter | Meldungen, wenn an der Anlage etwas neu ist |
 | Einstellungen | Angaben zur Anlage, Umfang, automatische Prüfung, Wächter, Router-Zugang |
-| Regelwerk | Stand und Herkunft der Regeln |
-| Dokumentation | dieses Handbuch |
+| Dokumentation | dieses Handbuch und die [Lizenzinformation](#lizenzinformation) |
+
+### Dokumentation
+
+**Dokumentation** im Menü öffnet eine kurze Seite mit der Karte „Handbücher“. **Smart Inspector** öffnet dieses Handbuch, **Lizenzinformation** die Lizenzen der Open-Source-Pakete in der App.
+
+### Lizenzinformation
+
+Eine Tabelle nennt die Python-Pakete der App mit Name, Version, Lizenz, Autor und URL. Ein Klick auf **Name** oder **Lizenz** im Kopf der Tabelle sortiert danach. Ein Klick auf die Lizenz eines Pakets zeigt den Lizenztext. Diese Seiten haben kein Menü: **Schließen** führt vom Text zur Tabelle und von der Tabelle zurück zur Dokumentation. Die Tabelle entsteht beim Bau der App; die App fragt dafür nichts im Internet ab.
 
 ### Hilfe
 
@@ -84,7 +91,7 @@ Zwei Kacheln nebeneinander, in schmalen Fenstern untereinander:
 
 - Ein farbiges Feld mit Zahl im Security Score öffnet im Bericht den ersten Befund dieser Stufe.
 - **Bericht öffnen** rechts unten in der Karte Security Score zeigt den ganzen Bericht.
-- **Anmerkungen** klappt auf und zeigt, was geprüft wurde, und ob die automatische Prüfung an ist, etwa „Automatische Prüfung: täglich 03:00“.
+- **Anmerkungen** klappt auf und zeigt, was geprüft wurde, ob die automatische Prüfung an ist, etwa „Automatische Prüfung: täglich 03:00“, und welcher Stand des [Regelwerks](#regelwerk) gilt.
 
 ### Prüfung starten
 
@@ -404,15 +411,13 @@ Integrationen aus einem Store prüft die App ohne Internet. Für Integrationen o
 
 ## Regelwerk
 
-In der App: Menü › Regelwerk
+Das Regelwerk enthält Schwellen, Portlisten und Tabellen bekannter Lücken von Geräten und Routern, Hersteller-Clouds und Werkspasswörter. Es kommt mit der App; eine eigene Seite dafür gibt es nicht.
 
-<!-- bild: regelwerk | Regelwerk mit Stand und Herkunft -->
-
-Das Regelwerk enthält Schwellen, Portlisten und Tabellen bekannter Lücken von Geräten und Routern, Hersteller-Clouds und Werkspasswörter. Die Seite zeigt, welcher Stand verwendet wird und woher er kommt.
+Welcher Stand gilt und woher er kommt, steht in der [Übersicht](#uebersicht) unter **Anmerkungen**, etwa „Regelwerk 2026.12.14 (mit der App geliefert)“, und im Bericht unter „Methodik und Grenzen“.
 
 ### Regelwerk aktualisieren
 
-Die App bringt einen Stand mit. Mit `rules_update` holt sie beim Start und vor einer Prüfung einen neueren, höchstens einmal am Tag. Auf der Seite Regelwerk sucht **Jetzt nach einem neuen Regelwerk suchen** sofort; ein Dialog zeigt das Ergebnis.
+Die App bringt einen Stand mit. Mit der Option `rules_update`, siehe [Optionen der App](#optionen-der-app), holt sie beim Start und vor einer Prüfung einen neueren, höchstens einmal am Tag. Ob das geklappt hat, steht im Protokoll der App; einen neuen Stand zeigen die Anmerkungen in der Übersicht.
 
 - Gesendet wird nur der Abruf der Datei, keine Daten der Anlage.
 - Das Regelwerk ist signiert. Die App nimmt nur echte und neuere Stände an, sonst bleibt der bisherige.

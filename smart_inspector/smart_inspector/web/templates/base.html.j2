@@ -25,7 +25,6 @@
   <symbol id="i-fix" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.6h6v3H9z"/><path d="M8.5 12l2.2 2.2 4.3-4.6"/></symbol>
   <symbol id="i-watch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-set" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 11H4.5a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9z"/></symbol>
-  <symbol id="i-rules" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.5 2.8v6c0 4.4-3 7.9-7.5 9.6-4.5-1.7-7.5-5.2-7.5-9.6v-6z"/><path d="M8.8 11.8l2.2 2.2 4.2-4.4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
 </defs></svg>
@@ -33,7 +32,7 @@
     <a href="{{ root }}{{ href }}"{% if nav == key %} class="active" aria-current="page"{% endif %}><svg><use href="#i-{{ icon }}"/></svg>{{ t("web.nav_" ~ key) }}{% if count %}<span class="hb-count">{{ count }}</span>{% endif %}</a>
 {% endmacro %}
 <header class="hb-header">
-  <button type="button" class="hb-headbtn hb-menubtn" aria-label="{{ t("web.menu") }}"><svg width="20" height="20"><use href="#i-menu"/></svg></button>
+  {% if menu is not defined or menu %}<button type="button" class="hb-headbtn hb-menubtn" aria-label="{{ t("web.menu") }}"><svg width="20" height="20"><use href="#i-menu"/></svg></button>{% endif %}
   <img class="hb-mark" src="{{ root }}static/mark.svg" alt="habitron">
   <div class="hb-apptitle">{{ t("web.title") }}<small>{{ version }}</small></div>
   <div class="hb-header-end">
@@ -42,16 +41,17 @@
 </header>
 <div class="hb-backdrop"></div>
 <div class="hb-shell">
+  {% if menu is not defined or menu %}
   <nav class="hb-nav">
 {{ entry("overview", "", "dash") }}
 {% if latest %}{{ entry("report", "view/" ~ latest, "doc") }}{% endif %}
 {{ entry("archive", "archive", "archive") }}
 {{ entry("watch", "watch", "watch") }}
 {{ entry("settings", "settings", "set") }}
-{{ entry("rules", "rules", "rules") }}
-{{ entry("help", "help", "book") }}
+{{ entry("help", "docs", "book") }}
     <div class="hb-nav-foot"><img src="{{ root }}static/logo.png" alt="habitron"></div>
   </nav>
+  {% endif %}
   <main class="hb-content"{% block state %}{% endblock %}>
     {% if message %}<div class="hb-note{{ " hb-bad" if message_is_error }}">{{ message }}</div>{% endif %}
     {% if pending and not pending_here %}<div class="hb-note hb-bad">{{ t("web.fix_pending") }} <a href="{{ root }}{{ pending }}">{{ t("web.fix_pending_go") }}</a></div>{% endif %}

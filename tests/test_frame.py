@@ -19,7 +19,7 @@ def test_help_topics_are_anchors_of_the_documentation():
     anchors = docs.anchors(docs.load())
     assert {"bedienung", "uebersicht", "umfang", "punktzahl", "bericht", "schweregrade", "gesamtwert", "archiv", "beheben", "aenderungen", "rechte-der-app", "einstellungen", "angaben-zur-anlage", "router-zugang", "optionen-der-app", "regelwerk", "regelwerk-aktualisieren", "online-abfragen"} <= anchors
     pages = sorted(p for p in TEMPLATES.glob("*.html.j2") if p.name != "base.html.j2")
-    assert len(pages) == 8
+    assert len(pages) == 10
     for page in pages:
         text = page.read_text(encoding="utf-8")
         own = re.findall(r"{% block help %}([^{]*){% endblock %}", text)
@@ -123,7 +123,7 @@ def test_help_page_is_built_from_the_documentation_of_the_app(config, tmp_path):
                 assert re.fullmatch(r"\./static/doc-[a-z0-9-]+[.]png", src), src
                 picture = await client.get("/" + src[2:])
                 assert picture.status == 200 and picture.content_type == "image/png", src
-            assert '<a href="./help" class="active" aria-current="page">' in html and ">Dokumentation</h1>" in html
+            assert '<a href="./docs" class="active" aria-current="page">' in html and ">Dokumentation</h1>" in html
             for section in sections:
                 assert f'<section class="hb-card hb-prose" id="{section["anchor"]}">' in html and section["html"] in html
             assert '<h3 id="regelwerk-aktualisieren">' in html and "nav_" not in html
@@ -135,7 +135,7 @@ def test_help_page_is_built_from_the_documentation_of_the_app(config, tmp_path):
                 assert r'HabitronUI.text = { help: "Hilfe", close: "Schlie\u00dfen",' in other  # labels of the help panel
                 assert r'discard: { title: "\u00c4nderungen verwerfen?", body: "Die \u00c4nderungen sind noch nicht gespeichert.", go: "Verwerfen", stay: "Zur\u00fcck" },' in other
                 assert r'busy: { done: "Fertig.", failed: "Fehlgeschlagen. Bitte erneut versuchen.", close: "Schlie\u00dfen" } };' in other
-                assert "return './help?embed=1#' + topic;" in other and 'href="./help"' in other and 'href="./archive"' in other
+                assert "return './help?embed=1#' + topic;" in other and 'href="./docs"' in other and 'href="./archive"' in other
             # inside the help panel: the same sections without the frame
             bare = await client.get("/help?embed=1")
             inner = await bare.text()
@@ -266,7 +266,6 @@ def test_actions_that_take_time_wait_in_a_dialog():
     marks = {
         "settings.html.j2": 'name="do" value="test" class="hb-btn" data-hb-busy="{{ t("web.router_test_title") }}" data-hb-busy-text="{{ t("web.router_test_run") }}" data-hb-busy-hash="router"',
         "view.html.j2": 'action="../router/{{ report_id }}" class="hb-buttons" data-hb-busy="{{ t("web.tr064") }}"',
-        "rules.html.j2": 'action="rules" class="hb-buttons" data-hb-busy="{{ t("web.nav_rules") }}"',
         "fix.html.j2": 'form="fix" class="hb-btn hb-primary" data-hb-busy="{{ t("web.fix_title") }}"',
     }
     for name, mark in marks.items():
@@ -276,12 +275,6 @@ def test_actions_that_take_time_wait_in_a_dialog():
         assert 'name="action"' not in text, name
     # without a message in the address the page names what counts as the result
     assert '<div class="hb-note hb-bad" data-hb-result>{{ router_error }}' in _template("view.html.j2")
-
-
-def test_rules_page_is_built_from_the_shared_components():
-    text = _template("rules.html.j2")
-    assert text.count('<section class="hb-card">') == 2 and text.count('<dl class="hb-kv">') == 2 and text.count('<dd class="hb-long">') == 2
-    assert '<form method="post" action="rules" class="hb-buttons" data-hb-busy=' in text and '<button type="submit" class="hb-btn">' in text
 
 
 def test_report_page_is_built_from_the_shared_components():

@@ -15,6 +15,5 @@
   {"name": "doc-automatik", "url": "einstellungen.html", "size": [1280, 1600], "run": "document.getElementById('automatik').open = true", "clip": "#automatik", "margin": 12},
   {"name": "doc-waechter-einstellen", "url": "einstellungen.html", "size": [1280, 1600], "run": "document.getElementById('waechter').open = true", "clip": "#waechter", "margin": 12},
   {"name": "doc-markiert", "url": "einstellungen.html", "size": [1280, 1600], "run": "document.getElementById('markiert').open = true", "clip": "#markiert", "margin": 12},
-  {"name": "doc-einstellungen", "url": "einstellungen.html"},
-  {"name": "doc-regelwerk", "url": "regelwerk.html"}
+  {"name": "doc-einstellungen", "url": "einstellungen.html"}
  ]}

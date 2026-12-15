@@ -1,0 +1,27 @@
+{% extends "base.html.j2" %}
+{% block help %}lizenzinformation{% endblock %}
+{% block content %}
+<div class="hb-pagehead"><h1>{{ t("web.licenses") }}</h1></div>
+<section class="hb-card">
+  <h2>{{ t("web.licenses_packages") }}</h2>
+  <div class="hb-tablewrap">
+  <table class="hb-table" data-hb-sort="licenses">
+    <thead><tr><th>{{ t("web.lic_name") }}</th><th class="no-sort">{{ t("web.lic_version") }}</th><th>{{ t("web.lic_license") }}</th><th class="no-sort">{{ t("web.lic_author") }}</th><th class="no-sort">{{ t("web.lic_url") }}</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.name }}</td>
+      <td>{{ row.version }}</td>
+      <td>{% if row.text %}<a href="{{ root }}licenses/{{ row.key }}">{{ row.license or t("web.lic_text") }}</a>{% else %}{{ row.license }}{% endif %}</td>
+      <td>{{ row.author }}</td>
+      <td>{% if row.url %}<a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
+{% block actions %}
+    <a class="hb-btn" href="{{ root }}docs">{{ t("web.close") }}</a>
+{% endblock %}

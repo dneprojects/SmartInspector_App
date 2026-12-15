@@ -18,6 +18,8 @@ COPY DOCS.md /app/smart_inspector/DOCS.md
 COPY run.sh /run.sh
 RUN chmod a+x /run.sh
 WORKDIR /app
+# license table of the installed packages, read by the documentation page
+RUN python3 -m smart_inspector.licenses
 CMD ["/run.sh"]
 
 ARG BUILD_ARCH

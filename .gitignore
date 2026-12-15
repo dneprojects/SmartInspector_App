@@ -35,5 +35,8 @@ secrets.yaml
 !smart_inspector/smart_inspector/keys/rules_pub.pem
 *.key
 
+# Written at the image build
+smart_inspector/smart_inspector/licenses.json
+
 # Local tooling
 .claude/

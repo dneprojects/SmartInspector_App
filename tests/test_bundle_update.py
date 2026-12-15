@@ -324,34 +324,26 @@ def test_ui_fetches_rules_before_a_scan_when_the_option_is_on(config, keys, tmp_
             async with TestClient(TestServer(app)) as client:
                 html = await (await client.get("/")).text()
                 assert "mit der App geliefert" in html
-                page = await (await client.get("/rules")).text()
-                assert "Das Nachladen ist ausgeschaltet." in page and "Online-Abfragen sind ausgeschaltet." in page
-                assert "/rules-bundle.tar.gz" in page and "Jetzt nach einem neuen Regelwerk suchen" not in page
-                refused = await client.post("/rules", data={"csrf": _csrf(html)}, allow_redirects=False)
-                assert refused.headers["Location"] == "./rules?msg=update_off"
+                # no page of its own for the rule set
+                assert (await client.get("/rules")).status == 404 and 'href="./rules"' not in html
+                assert (await client.post("/rules", data={"csrf": _csrf(html)}, allow_redirects=False)).status in (404, 405)
                 await client.post("/scan", data={"csrf": _csrf(html)}, allow_redirects=False)
                 first = await _wait_done(client)
                 assert "calls" not in payload  # option off: no request leaves the house
 
                 await asyncio.sleep(1.1)  # report ids have a resolution of one second
                 options["rules_update"] = True
-                assert "noch nicht geprüft" in await (await client.get("/rules")).text()
                 await client.post("/scan", data={"csrf": _csrf(html)}, allow_redirects=False)
                 second = await _wait_done(client)
                 html = await (await client.get("/")).text()
                 assert "Regelwerk 2099.1.1 (per Update" in html
-                page = await (await client.get("/rules")).text()
-                assert "neue Fassung installiert" in page and "per Update geladen" in page and "1 Hersteller" in page
-                # the button on the page looks again at once; the same bundle is not newer
-                again = await client.post("/rules", data={"csrf": _csrf(page)}, allow_redirects=False)
-                assert again.headers["Location"] == "./rules?msg=update_not_newer"
                 reports = [json.loads(await (await client.get(f"/download/{s['report_id']}/json")).text()) for s in (first, second)]
                 return reports, app[APP]["rules"]["bundle"], payload["calls"]
         finally:
             await release.close()
 
     (before, after), active, calls = asyncio.run(go())
-    assert calls == 2 and active["source"] == "update"  # one fetch before the scan, one from the button
+    assert calls == 1 and active["source"] == "update"  # one fetch before the scan
     assert before["scanner"]["rules_source"] == "image"
     assert after["scanner"] == {**after["scanner"], "rules_version": "2099.1.1", "rules_source": "update"}
     cloud = [f for f in after["findings"] if f["check_id"] == "GEN-02" and f["status"] == "finding"]

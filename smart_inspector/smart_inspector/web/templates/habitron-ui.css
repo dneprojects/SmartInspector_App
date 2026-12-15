@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.56.1 - shared look of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.56.2 - shared look of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy,
  * change it here and run tools/sync.py.
  *
@@ -150,6 +150,9 @@ html:has(> body.hb) { background: var(--hb-bg); scrollbar-gutter: stable; }   /*
 .hb-headbtn:hover { background: rgba(40,10,8,.82); }
 .hb-menubtn { display: none; }
 
+/* a page without side menu (licences, a handbook of its own): no nav column,
+   so the shell and the buttons of the action bar sit under the cards */
+body.hb:not(:has(.hb-nav)) { --hb-nav-w: 0px; }
 .hb-shell {
   display: flex; align-items: flex-start;
   max-width: calc(var(--hb-nav-w) + var(--hb-content-max) + 2 * var(--hb-s5));

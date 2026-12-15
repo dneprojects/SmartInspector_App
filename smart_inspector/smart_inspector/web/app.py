@@ -32,7 +32,7 @@ from ..i18n import Texts
 from ..notify import CoreNotifier, NotifyError
 from ..redact import RedactFilter, redact
 from ..report.render import render_html
-from .. import updater
+from .. import licenses, updater
 from ..rules import entry_tokens, load_rules
 from ..rules import run as run_rules
 from ..scan import ScanOptions, add_tr064, evaluate, run_scan
@@ -277,16 +277,15 @@ def _language(data_dir: Path) -> str:
     return lang if lang in ("de", "en") else "de"
 
 
-async def refresh_rules(app: web.Application, *, force: bool = False) -> None:
+async def refresh_rules(app: web.Application) -> None:
     """Fetch a newer signed rule bundle if the option allows it. Any failure keeps the rules in use."""
     sc = app[APP]
     if not sc["read_options"]().get("rules_update"):
         return
-    state = await updater.check(
-        sc["data_dir"], sc["rules"], now=datetime.now().astimezone(), url=sc["rules_url"], force=force
-    )
+    state = await updater.check(sc["data_dir"], sc["rules"], now=datetime.now().astimezone(), url=sc["rules_url"])
     if state.get("result") == "installed":
         sc["rules"] = await asyncio.to_thread(load_rules, sc["data_dir"])
+        _LOGGER.info("rule set %s installed", sc["rules"]["bundle"]["version"])
 
 
 _GO = re.compile(r"(critical|high|medium|low|info)(-(outside|inside))?|F-\d{4}")  # where the report opens: chip of the overview or one finding
@@ -570,47 +569,27 @@ async def settings_router(request: web.Request) -> web.Response:
     raise web.HTTPSeeOther("../settings?msg=router_cleared#router")
 
 
-def _rule_counts(rules: dict[str, Any]) -> dict[str, int]:
-    tables = rules["tables"]
-    return {
-        "checks": len(rules["checks"]),
-        "devices": len(tables["cve"]["devices"]),
-        "ha": len(tables["cve"]["homeassistant"]),
-        "routers": len(tables["cve"]["router_firmware"]),
-        "vendors": len(tables["vendors"]),
-        "defaults": len(tables["defaults"]),
-    }
+async def docs_page(request: web.Request) -> web.Response:
+    return _page(request, "docs.html.j2", nav="help")
 
 
-async def rules_page(request: web.Request) -> web.Response:
-    sc = request.app[APP]
-    options = sc["read_options"]()
-    return _page(
-        request,
-        "rules.html.j2",
-        nav="rules",
-        bundle=sc["rules"]["bundle"],
-        counts=_rule_counts(sc["rules"]),
-        rules_url=sc["rules_url"],
-        update=(await asyncio.to_thread(updater.read_state, sc["data_dir"])) if options.get("rules_update") else None,
-        online=bool(options.get("online_checks")),
-    )
+async def _license_rows(sc: dict[str, Any]) -> list[dict[str, str]]:
+    if sc["licenses"] is None:
+        sc["licenses"] = await asyncio.to_thread(licenses.load)
+    return sc["licenses"]
 
 
-async def rules_check(request: web.Request) -> web.Response:
-    """Look for a newer rule bundle now instead of once a day. Only with the option switched on."""
-    sc = request.app[APP]
-    if not sc["read_options"]().get("rules_update"):
-        raise web.HTTPSeeOther("./rules?msg=update_off")
-    if sc["state"].state == "running":
-        raise web.HTTPSeeOther("./rules?msg=err_busy_scan")
-    try:
-        await refresh_rules(request.app, force=True)
-    except Exception:  # the page must always get an answer
-        _LOGGER.exception("rule update check failed")
-        raise web.HTTPSeeOther("./rules?msg=update_download_failed") from None
-    state = await asyncio.to_thread(updater.read_state, sc["data_dir"])
-    raise web.HTTPSeeOther(f"./rules?msg=update_{state.get('result') or 'never'}")
+async def licenses_page(request: web.Request) -> web.Response:
+    return _page(request, "licenses.html.j2", nav="help", menu=False, rows=await _license_rows(request.app[APP]))
+
+
+async def license_page(request: web.Request) -> web.Response:
+    """The license text one package ships."""
+    rows = await _license_rows(request.app[APP])
+    row = next((r for r in rows if r["key"] == request.match_info["key"] and r["text"]), None)
+    if row is None:
+        raise web.HTTPNotFound
+    return _page(request, "license.html.j2", nav="help", menu=False, row=row)
 
 
 async def help_page(request: web.Request) -> web.Response:
@@ -1168,6 +1147,7 @@ def create_app(
         "hb_css": (shared / "habitron-ui.css").read_text(encoding="utf-8"),
         "hb_js": (shared / "habitron-ui.js").read_text(encoding="utf-8"),
         "docs": docs.load(),
+        "licenses": None,  # read at the first visit
         "csrf": secrets.token_urlsafe(32),
         "dev": dev,
         "supervisor": supervisor,
@@ -1198,9 +1178,10 @@ def create_app(
             web.get("/settings", settings_page),
             web.post("/settings", settings_save),
             web.post("/settings/router", settings_router),
-            web.get("/rules", rules_page),
-            web.post("/rules", rules_check),
             web.get("/help", help_page),
+            web.get("/docs", docs_page),
+            web.get("/licenses", licenses_page),
+            web.get("/licenses/{key}", license_page),
             web.get("/status", status),
             web.post("/scan", start_scan),
             web.get("/view/{report_id}", view),

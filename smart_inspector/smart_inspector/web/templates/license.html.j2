@@ -1,0 +1,12 @@
+{% extends "base.html.j2" %}
+{% block help %}lizenzinformation{% endblock %}
+{% block content %}
+<div class="hb-pagehead"><h1>{{ t("web.licenses") }}</h1></div>
+<section class="hb-card">
+  <h2>{{ row.name }} {{ row.version }}{% if row.license %}, {{ row.license }}{% endif %}</h2>
+  <pre class="lic-text">{{ row.text }}</pre>
+</section>
+{% endblock %}
+{% block actions %}
+    <a class="hb-btn" href="{{ root }}licenses">{{ t("web.close") }}</a>
+{% endblock %}
