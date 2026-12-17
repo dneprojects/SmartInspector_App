@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.56.2 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.58.1 - shared behaviour of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy.
  *
  * - Context help: F1 and the "?" in the header (.hb-helpbtn) open the help for

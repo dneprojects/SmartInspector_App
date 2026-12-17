@@ -1,5 +1,5 @@
 /*!
- * Habitron UI 0.56.2 - shared look of Smart Configurator, SEA and Smart Inspector.
+ * Habitron UI 0.58.1 - shared look of Smart Configurator, SEA and Smart Inspector.
  * Single source: repo Habitron_UI. Apps hold a copy; never edit the copy,
  * change it here and run tools/sync.py.
  *
@@ -501,6 +501,13 @@ details.hb-legend > .hb-kv > dd { font-weight: 400; text-align: left; max-width:
 .hb-tile:has(> input[type=checkbox]:checked) { border-color: var(--hb-sel-mark); box-shadow: inset 0 0 0 1px var(--hb-sel-mark), 0 1px 2px rgba(20,24,28,.08); }
 .hb-tile:has(> input[type=checkbox]:disabled) { cursor: default; }
 .hb-tile:has(> input[type=checkbox]:disabled):hover { transform: none; border-color: var(--hb-line); }
+/* a short state in the corner of the stage (address, online): top right,
+   top left when the tick holds the right corner */
+.hb-tile > .hb-badge.hb-corner {
+  position: absolute; top: var(--hb-s2); right: var(--hb-s2); margin: 0;
+  height: 20px; padding: 0 7px; font-variant-numeric: tabular-nums;
+}
+.hb-tile:has(> input[type=checkbox]) > .hb-badge.hb-corner { right: auto; left: var(--hb-s2); }
 
 /* steps of a multi-page dialog */
 /* all chips have the same width: a grid, as many columns as fit; a label
@@ -745,6 +752,8 @@ details.hb-legend > .hb-kv > dd { font-weight: 400; text-align: left; max-width:
 }
 /* an inline select at 100 % makes a shrinking table wrapper scroll by its border */
 .hb-table td > select { display: block; }
+/* a button beside the fields of a row: as slim as they are (the phone gives both the touch height) */
+@media (min-width: 761px) { .hb-table td > .hb-btn { height: 24px; } }
 .hb-table input[type=checkbox], .hb-table input[type=radio] { width: 14px; height: 14px; margin: 0; vertical-align: middle; }
 .hb-table td > input.hb-num:not([type=checkbox], [type=radio]) { width: 80px; }
 .hb-table .hb-pick { width: 30px; text-align: center; }
@@ -792,6 +801,12 @@ details.hb-legend > .hb-kv > dd { font-weight: 400; text-align: left; max-width:
 .hb-badge.hb-warn { background: var(--hb-warn-tint); color: var(--hb-warn); }
 .hb-badge.hb-bad  { background: var(--hb-bad-tint);  color: var(--hb-bad); }
 .hb-badge.hb-info { background: var(--hb-info-tint); color: var(--hb-info); }
+/* full colour where the state must stand out (on a photo, at a glance) */
+.hb-badge.hb-solid { color: #fff; background: var(--hb-muted); }
+.hb-badge.hb-solid.hb-ok   { background: var(--hb-ok); }
+.hb-badge.hb-solid.hb-warn { background: var(--hb-warn); }
+.hb-badge.hb-solid.hb-bad  { background: var(--hb-bad); }
+.hb-badge.hb-solid.hb-info { background: var(--hb-info); }
 /* severity of a finding (Smart Inspector): five fixed steps, full colour,
    the same in app, report, download and print */
 .hb-badge:is(.hb-sev-critical, .hb-sev-high, .hb-sev-medium, .hb-sev-low, .hb-sev-info) { color: #fff; }
@@ -801,7 +816,7 @@ details.hb-legend > .hb-kv > dd { font-weight: 400; text-align: left; max-width:
 .hb-badge.hb-sev-low      { background: var(--hb-sev-low); }
 .hb-badge.hb-sev-info     { background: var(--hb-sev-info); }
 @media print {
-  .hb-badge[class*="hb-sev-"],
+  .hb-badge:is([class*="hb-sev-"], .hb-solid),
   .hb-table :is(thead tr, tbody tr:not(:has(> td))) > th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .hb-count {
@@ -1093,7 +1108,7 @@ body.hb-docframed.hb-toc-open .hb-toc { top: calc(var(--hb-header-h) + var(--hb-
 .hb-backdrop { display: none; }
 @media (max-width: 760px) {
   /* narrow header: show only the right part of the banner, the motif */
-  :root { --hb-header-h: 56px; --hb-bar-h: 60px; --hb-ctl-h: 38px; --hb-btn-h: 38px; --hb-banner-size: auto 160%; }
+  :root { --hb-header-h: 56px; --hb-bar-h: 60px; --hb-ctl-h: 30px; --hb-btn-h: 30px; --hb-banner-size: auto 160%; }
   .hb-header { gap: var(--hb-s2); padding: 0 var(--hb-s2); }
   .hb-menubtn { display: inline-flex; flex: none; border: 0; background: transparent; width: 36px; }
   .hb-mark { height: 30px; }

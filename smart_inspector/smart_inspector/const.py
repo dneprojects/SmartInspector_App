@@ -1,6 +1,6 @@
 """Shared constants."""
 
-VERSION = "0.9.13"
+VERSION = "0.9.14"
 SIDES = ("outside", "inside")  # through the router, or from within the home network
 SCHEMA_VERSION = "1.0"
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.14
+
+- Handy: Felder und Knöpfe niedriger.
+
 ## 0.9.13
 
 - Menüpunkt und Seite „Regelwerk“ entfernt.
